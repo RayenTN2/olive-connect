@@ -1,4 +1,4 @@
-import { formatKg } from './labels.js'
+import { readSort, sortWith } from './sort.js'
 import { addDays } from './dashboard.js'
 
 const DAY = /^\d{4}-\d\d-\d\d$/
@@ -21,8 +21,8 @@ export function periodWindow({ jour, de, a }) {
 const ALWAYS = ['BIN', 'TRACTOR'] // shown even with none free: they decide whether a tour is possible
 const named = (a, b) => a.name.localeCompare(b.name, 'fr', { numeric: true }) // Benne 2 before Benne 10
 
-// One tab per kind of resource free during the period: { key, label, count, items: [{ id, name, detail, phone }] }
-export function resourceTabs({ leaders, workers, equipment }, labelOf, kgOf) {
+// One tab per kind of resource free during the period: { key, label, count, items: [{ id, name, phone, reference, registration, capacityKg }] }
+export function resourceTabs({ leaders, workers, equipment }, labelOf) {
   const types = [...new Set([...ALWAYS, ...equipment.map(({ type }) => type)])]
   const rank = (type) => (ALWAYS.includes(type) ? ALWAYS.indexOf(type) : ALWAYS.length)
   types.sort((a, b) => rank(a) - rank(b) || labelOf(a).localeCompare(labelOf(b), 'fr'))
@@ -32,8 +32,8 @@ export function resourceTabs({ leaders, workers, equipment }, labelOf, kgOf) {
     ...types.map((type) => {
       const items = equipment.filter((item) => item.type === type)
       return {
-        key: type, label: labelOf(type), capacity: type === 'BIN' ? kgOf(items) : null,
-        items: items.map((item) => ({ id: item.id, name: item.name || item.reference, detail: [item.name && item.reference, item.registrationNumber, item.capacityKg != null && formatKg(item.capacityKg)].filter(Boolean).join(', ') })),
+        key: type, label: labelOf(type),
+        items: items.map((item) => ({ id: item.id, name: item.name || item.reference, reference: item.reference, registration: item.registrationNumber, capacityKg: item.capacityKg })),
       }
     }),
   ].map((tab) => ({ ...tab, count: tab.items.length, items: [...tab.items].sort(named) }))
@@ -41,3 +41,22 @@ export function resourceTabs({ leaders, workers, equipment }, labelOf, kgOf) {
 
 // ?voir=ouvriers; an unknown or vanished tab falls back to the workers
 export const readTab = (params, tabs) => (tabs.some(({ key }) => key === params.get('voir')) ? params.get('voir') : 'ouvriers')
+
+// The table's columns for a tab: [sort key, heading]
+export function resourceColumns(key) {
+  if (key === 'chefs') return [['nom', 'Chef d’équipe']]
+  if (key === 'ouvriers') return [['nom', 'Ouvrier'], ['telephone', 'Téléphone']]
+  if (key === 'BIN') return [['nom', 'Benne'], ['reference', 'Référence'], ['capacite', 'Capacité']]
+  if (key === 'TRACTOR') return [['nom', 'Tracteur'], ['reference', 'Référence'], ['immatriculation', 'Immatriculation']]
+  return [['nom', 'Nom'], ['reference', 'Référence']]
+}
+
+export const DESCENDING_FIRST = ['capacite']
+export const readResourceSort = (params, key) => readSort(params, resourceColumns(key).map(([column]) => column), 'nom', DESCENDING_FIRST)
+
+const VALUE = { telephone: ({ phone }) => phone, reference: ({ reference }) => reference, capacite: ({ capacityKg }) => capacityKg, immatriculation: ({ registration }) => registration }
+// Items arrive sorted by name, which also breaks ties; missing values go last
+export function sortResourceItems(items, { tri, sens }) {
+  if (tri === 'nom') return sens === 'asc' ? items : [...items].reverse()
+  return sortWith(items, VALUE[tri], sens, () => 0)
+}

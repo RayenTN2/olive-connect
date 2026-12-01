@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { equipmentTypeLabel, formatKg } from './labels.js'
+import { equipmentTypeLabel } from './labels.js'
 import { readMillFilters, searchMills, sortMills, toursOfMill } from './mills.js'
 import { nextStatuses, readMaturityFilters, readProblemFilters, searchMaturity, searchProblems, sortMaturity, sortProblems } from './reports.js'
-import { periodWindow, readPeriod, readTab, resourceTabs } from './resources.js'
+import { periodWindow, readPeriod, readResourceSort, readTab, resourceColumns, resourceTabs, sortResourceItems } from './resources.js'
 import { problemError } from './saveErrors.js'
 
 const params = (query) => new URLSearchParams(query)
@@ -90,13 +90,22 @@ describe('free resources: one tab per kind', () => {
     workers: [{ id: 'b', fullName: 'Zied', phone: '1' }, { id: 'a', fullName: 'Ali' }],
     equipment: [{ id: 'e', type: 'NET', name: 'Filet', reference: 'F-1' }, { id: 'c', type: 'BIN', reference: 'BN-1', capacityKg: 500 }],
   }
-  const tabs = resourceTabs(data, (type) => ({ BIN: 'Bennes', TRACTOR: 'Tracteurs', NET: 'Filets' })[type], (items) => items.reduce((sum, { capacityKg }) => sum + capacityKg, 0))
+  const tabs = resourceTabs(data, (type) => ({ BIN: 'Bennes', TRACTOR: 'Tracteurs', NET: 'Filets' })[type])
 
   it('keeps bins and tractors even when none is free, and sorts names', () => {
     expect(tabs.map(({ key, count }) => `${key} ${count}`)).toEqual(['chefs 1', 'ouvriers 2', 'BIN 1', 'TRACTOR 0', 'NET 1'])
     expect(tabs[1].items.map(({ name }) => name)).toEqual(['Ali', 'Zied'])
-    expect(tabs[2]).toMatchObject({ capacity: 500, items: [{ name: 'BN-1', detail: formatKg(500) }] })
-    expect(tabs[4].items[0].detail).toBe('F-1')
+    expect(tabs[2]).toMatchObject({ items: [{ name: 'BN-1', reference: 'BN-1', capacityKg: 500 }] })
+    expect(tabs[4].items[0]).toMatchObject({ name: 'Filet', reference: 'F-1' })
+  })
+
+  it('sorts each tab by its own columns, missing values last', () => {
+    const bins = [{ name: 'B', capacityKg: 500 }, { name: 'A', capacityKg: null }, { name: 'C', capacityKg: 900 }]
+    expect(readResourceSort(params('tri=capacite'), 'BIN')).toEqual({ tri: 'capacite', sens: 'desc' })
+    expect(readResourceSort(params('tri=capacite'), 'ouvriers')).toEqual({ tri: 'nom', sens: 'asc' })
+    expect(sortResourceItems(bins, { tri: 'capacite', sens: 'desc' }).map(({ name }) => name)).toEqual(['C', 'B', 'A'])
+    expect(sortResourceItems(bins, { tri: 'nom', sens: 'desc' }).map(({ name }) => name)).toEqual(['C', 'A', 'B'])
+    expect(resourceColumns('TRACTOR').map(([key]) => key)).toEqual(['nom', 'reference', 'immatriculation'])
   })
 
   it('opens the workers unless the address names another tab', () => {

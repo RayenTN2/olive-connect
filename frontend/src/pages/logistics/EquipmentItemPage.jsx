@@ -6,7 +6,7 @@ import { LoadError, Skeleton, Status, Title } from '../../components/logistics/p
 import Periods from '../../components/logistics/Periods.jsx'
 import { ActiveSwitch, ResourceTours } from '../../components/logistics/Resource.jsx'
 import { daysKey, typeLabel } from '../../logistics/calendar.js'
-import { loadCalendar, loadEquipmentItem, loadTypes } from '../../logistics/loaders.js'
+import { loadCalendar, loadEquipmentItem, loadPeriods, loadTypes } from '../../logistics/loaders.js'
 import { GONE } from '../../logistics/save.js'
 import { resourcesChanged } from '../../logistics/useRun.js'
 import { revalidate } from '../../planning/cache.js'
@@ -28,6 +28,7 @@ const read = (id) => () => getEquipmentItem(id).catch((failure) => {
 
 function Equipment({ id, query }) {
   const loaded = useLoad(id, loadEquipmentItem)
+  useLoad(`equipment|${id}`, loadPeriods) // asked now: the periods block appears only once the item is known
   const types = useLoad('types', loadTypes)
   const [now, setNow] = useState(() => Date.now())
   const span = daysKey(tunisDay(now), DAYS)
