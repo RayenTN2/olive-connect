@@ -26,6 +26,7 @@ public class CollectionTourResponse {
     private List<WorkerResponse> assignedWorkers;
     private List<EquipmentResponse> assignedEquipment;
     private double totalQuantityKg;
+    private Double totalActualQuantityKg;
     private double totalAllocatedQuantityKg;
     private double totalDistanceKm;
     private long totalTravelDurationMinutes;
@@ -37,6 +38,8 @@ public class CollectionTourResponse {
     private Instant createdAt;
     private Instant updatedAt;
     private Instant confirmedAt;
+    private Instant actualStartTime;
+    private Instant completedAt;
     private Instant cancelledAt;
     private String cancellationReason;
 
@@ -54,6 +57,7 @@ public class CollectionTourResponse {
         res.setAssignedWorkerIds(tour.getAssignedWorkerIds());
         res.setAssignedEquipmentIds(tour.getAssignedEquipmentIds());
         res.setTotalQuantityKg(tour.getTotalQuantityKg());
+        res.setTotalActualQuantityKg(tour.getTotalActualQuantityKg());
         res.setTotalAllocatedQuantityKg(tour.getTotalAllocatedQuantityKg());
         res.setTotalDistanceKm(tour.getTotalDistanceKm());
         res.setTotalTravelDurationMinutes(tour.getTotalTravelDurationMinutes());
@@ -65,6 +69,8 @@ public class CollectionTourResponse {
         res.setCreatedAt(tour.getCreatedAt());
         res.setUpdatedAt(tour.getUpdatedAt());
         res.setConfirmedAt(tour.getConfirmedAt());
+        res.setActualStartTime(tour.getActualStartTime());
+        res.setCompletedAt(tour.getCompletedAt());
         res.setCancelledAt(tour.getCancelledAt());
         res.setCancellationReason(tour.getCancellationReason());
         return res;
@@ -115,6 +121,9 @@ public class CollectionTourResponse {
     public double getTotalQuantityKg() { return totalQuantityKg; }
     public void setTotalQuantityKg(double totalQuantityKg) { this.totalQuantityKg = totalQuantityKg; }
 
+    public Double getTotalActualQuantityKg() { return totalActualQuantityKg; }
+    public void setTotalActualQuantityKg(Double totalActualQuantityKg) { this.totalActualQuantityKg = totalActualQuantityKg; }
+
     public double getTotalAllocatedQuantityKg() { return totalAllocatedQuantityKg; }
     public void setTotalAllocatedQuantityKg(double totalAllocatedQuantityKg) { this.totalAllocatedQuantityKg = totalAllocatedQuantityKg; }
 
@@ -147,6 +156,12 @@ public class CollectionTourResponse {
 
     public Instant getConfirmedAt() { return confirmedAt; }
     public void setConfirmedAt(Instant confirmedAt) { this.confirmedAt = confirmedAt; }
+
+    public Instant getActualStartTime() { return actualStartTime; }
+    public void setActualStartTime(Instant actualStartTime) { this.actualStartTime = actualStartTime; }
+
+    public Instant getCompletedAt() { return completedAt; }
+    public void setCompletedAt(Instant completedAt) { this.completedAt = completedAt; }
 
     public Instant getCancelledAt() { return cancelledAt; }
     public void setCancelledAt(Instant cancelledAt) { this.cancelledAt = cancelledAt; }

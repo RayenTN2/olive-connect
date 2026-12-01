@@ -20,4 +20,11 @@ public interface CollectionTourRepository extends MongoRepository<CollectionTour
 
     @Query(fields = "{ 'routeGeometry': 0 }")
     List<CollectionTour> findAllByOrderByCreatedAtDesc();
+
+    @Query(fields = "{ 'routeGeometry': 0 }")
+    List<CollectionTour> findByTeamLeaderIdOrderByPlannedStartTimeAsc(String teamLeaderId);
+
+    @Query(fields = "{ 'routeGeometry': 0 }")
+    List<CollectionTour> findByTeamLeaderIdAndStatusOrderByPlannedStartTimeAsc(
+            String teamLeaderId, CollectionTourStatus status);
 }

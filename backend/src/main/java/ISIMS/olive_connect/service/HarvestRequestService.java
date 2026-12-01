@@ -7,6 +7,8 @@ import ISIMS.olive_connect.entity.HarvestRequest;
 import ISIMS.olive_connect.entity.HarvestRequestStatus;
 import ISIMS.olive_connect.entity.HarvestRequestType;
 import ISIMS.olive_connect.entity.MaturityLevel;
+import ISIMS.olive_connect.entity.NotificationReferenceType;
+import ISIMS.olive_connect.entity.NotificationType;
 import ISIMS.olive_connect.entity.Orchard;
 import ISIMS.olive_connect.entity.OrchardHarvestStatus;
 import ISIMS.olive_connect.entity.Role;
@@ -37,13 +39,16 @@ public class HarvestRequestService {
     private final HarvestRequestRepository harvestRequestRepository;
     private final OrchardRepository orchardRepository;
     private final UserRepository userRepository;
+    private final NotificationService notificationService;
 
     public HarvestRequestService(HarvestRequestRepository harvestRequestRepository,
                                  OrchardRepository orchardRepository,
-                                 UserRepository userRepository) {
+                                 UserRepository userRepository,
+                                 NotificationService notificationService) {
         this.harvestRequestRepository = harvestRequestRepository;
         this.orchardRepository = orchardRepository;
         this.userRepository = userRepository;
+        this.notificationService = notificationService;
     }
 
     public HarvestRequestResponse createHarvestRequest(CreateHarvestRequestDto dto, String farmerEmail) {
@@ -262,6 +267,25 @@ public class HarvestRequestService {
 
         Orchard orchard = orchardRepository.findById(savedRequest.getOrchardId()).orElse(null);
         User farmer = userRepository.findById(savedRequest.getFarmerId()).orElse(null);
+
+        String orchardLabel = orchard != null && orchard.getName() != null ? orchard.getName() : "your orchard";
+        NotificationType notifType = accepted
+                ? NotificationType.HARVEST_REQUEST_APPROVED
+                : NotificationType.HARVEST_REQUEST_REJECTED;
+        String title = accepted ? "Harvest Request Accepted" : "Harvest Request Rejected";
+        String message = accepted
+                ? "Your harvest request for " + orchardLabel + " has been accepted."
+                : "Your harvest request for " + orchardLabel + " has been rejected.";
+        notificationService.notifyUser(
+                savedRequest.getFarmerId(),
+                notifType,
+                title,
+                message,
+                savedRequest.getId(),
+                NotificationReferenceType.HARVEST_REQUEST,
+                "HARVEST_REVIEW:" + savedRequest.getId() + ":" + savedRequest.getStatus()
+        );
+
         HarvestRequestResponse response = HarvestRequestResponse.fromEntity(savedRequest, orchard, farmer);
         enrichPriorityMetadata(response);
         return response;

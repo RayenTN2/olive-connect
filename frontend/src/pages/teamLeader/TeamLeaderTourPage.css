@@ -1,0 +1,94 @@
+.tl-tour-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tl-stop-card {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.tl-stop-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.tl-stop-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tl-stop-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--surface-2);
+  color: var(--ink-soft);
+}
+
+.tl-stop-badge.IN_PROGRESS {
+  background: color-mix(in srgb, var(--amber) 18%, transparent);
+  color: var(--amber);
+}
+
+.tl-stop-badge.COMPLETED {
+  background: color-mix(in srgb, var(--green) 16%, transparent);
+  color: var(--green);
+}
+
+.tl-stop-badge.SKIPPED {
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+.tl-stop-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: 36px;
+  font-size: 13px;
+}
+
+.tl-stop-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-left: 36px;
+}
+
+.tl-stop-actions button {
+  padding: 5px 10px;
+  font-size: 13px;
+}
+
+.tl-qty-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-left: 36px;
+  margin-top: 2px;
+}
+
+.tl-qty-form input {
+  width: 120px;
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.tl-qty-form button {
+  padding: 5px 10px;
+  font-size: 13px;
+}

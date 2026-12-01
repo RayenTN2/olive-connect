@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { matchPath, Navigate, Outlet, Route, Routes } from 'react-router'
 import { useAuth } from './auth/AuthContext.jsx'
-import { canManageResources, canPlan } from './auth/roles.js'
+import { canLeadTours, canManageResources, canPlan } from './auth/roles.js'
 import AppShell from './components/AppShell.jsx'
 import PageLoading from './components/PageLoading.jsx'
+import { NotificationsProvider } from './notifications/NotificationsContext.jsx'
 import { PlanningProvider } from './planning/PlanningContext.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import SignedInPage from './pages/SignedInPage.jsx'
@@ -30,8 +31,20 @@ const LOGISTICS_PAGES = {
   '/logistique/equipements': () => import('./pages/logistics/EquipmentPage.jsx'),
   '/logistique/equipements/:id': () => import('./pages/logistics/EquipmentItemPage.jsx'),
 }
-const PAGES = { ...PLANNING_PAGES, ...LOGISTICS_PAGES }
-const pagesFor = (role) => Object.keys({ ...(canPlan(role) && PLANNING_PAGES), ...(canManageResources(role) && LOGISTICS_PAGES) })
+const TEAM_LEADER_PAGES = {
+  '/chef-equipe/tournees': () => import('./pages/teamLeader/TeamLeaderToursPage.jsx'),
+  '/chef-equipe/tournees/:id': () => import('./pages/teamLeader/TeamLeaderTourPage.jsx'),
+}
+const COMMON_PAGES = {
+  '/notifications': () => import('./pages/NotificationsPage.jsx'),
+}
+const PAGES = { ...PLANNING_PAGES, ...LOGISTICS_PAGES, ...TEAM_LEADER_PAGES, ...COMMON_PAGES }
+const pagesFor = (role) => Object.keys({
+  ...(canPlan(role) && PLANNING_PAGES),
+  ...(canManageResources(role) && LOGISTICS_PAGES),
+  ...(canLeadTours(role) && TEAM_LEADER_PAGES),
+  ...(role && COMMON_PAGES),
+})
 const loaded = {} // path → page already fetched
 const fetchPage = (path) => PAGES[path]().then((module) => { loaded[path] = module.default })
 
@@ -84,7 +97,8 @@ export default function App() {
 
   let home = <Navigate to="/connexion" replace />
   if (planner) home = <Navigate to="/tableau-de-bord" replace />
-  else if (paths.length > 0) home = <Navigate to="/logistique/tableau-de-bord" replace />
+  else if (canManageResources(role)) home = <Navigate to="/logistique/tableau-de-bord" replace />
+  else if (canLeadTours(role)) home = <Navigate to="/chef-equipe/tournees" replace />
   else if (signedIn) home = <SignedInPage />
 
   const pages = (
@@ -92,10 +106,12 @@ export default function App() {
       <Route path="/connexion" element={signedIn ? <Navigate to="/" replace /> : <LoginPage />} />
       {paths.length > 0 && <Route element={<Layout />}>{paths.map((path) => <Route key={path} path={path} element={<Page key={path} path={path} />} />)}</Route>}
       {canManageResources(role) && <Route path="/logistique" element={<Navigate to="/logistique/tableau-de-bord" replace />} />}
+      {canLeadTours(role) && <Route path="/chef-equipe" element={<Navigate to="/chef-equipe/tournees" replace />} />}
       <Route path="/" element={home} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )
   // Signing out unmounts the provider: the next account never sees this one's unsaved tour
-  return planner ? <PlanningProvider>{pages}</PlanningProvider> : pages
+  const tree = planner ? <PlanningProvider>{pages}</PlanningProvider> : pages
+  return <NotificationsProvider>{tree}</NotificationsProvider>
 }

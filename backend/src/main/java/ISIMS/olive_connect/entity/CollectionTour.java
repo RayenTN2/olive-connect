@@ -1,6 +1,7 @@
 package ISIMS.olive_connect.entity;
 
 import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.Instant;
@@ -15,6 +16,7 @@ public class CollectionTour {
 
     private String title;
     private String notes;
+    @Indexed
     private String teamLeaderId;
 
     private CollectionTourStatus status = CollectionTourStatus.PLANNED;
@@ -28,6 +30,7 @@ public class CollectionTour {
     private List<String> assignedEquipmentIds = new ArrayList<>();
 
     private double totalQuantityKg;
+    private Double totalActualQuantityKg;
     private double totalAllocatedQuantityKg;
     private double totalDistanceKm;
     private long totalTravelDurationMinutes;
@@ -41,6 +44,8 @@ public class CollectionTour {
     private Instant createdAt;
     private Instant updatedAt;
     private Instant confirmedAt;
+    private Instant actualStartTime;
+    private Instant completedAt;
     private Instant cancelledAt;
     private String cancellationReason;
 
@@ -80,6 +85,9 @@ public class CollectionTour {
     public double getTotalQuantityKg() { return totalQuantityKg; }
     public void setTotalQuantityKg(double totalQuantityKg) { this.totalQuantityKg = totalQuantityKg; }
 
+    public Double getTotalActualQuantityKg() { return totalActualQuantityKg; }
+    public void setTotalActualQuantityKg(Double totalActualQuantityKg) { this.totalActualQuantityKg = totalActualQuantityKg; }
+
     public double getTotalAllocatedQuantityKg() { return totalAllocatedQuantityKg; }
     public void setTotalAllocatedQuantityKg(double totalAllocatedQuantityKg) { this.totalAllocatedQuantityKg = totalAllocatedQuantityKg; }
 
@@ -112,6 +120,12 @@ public class CollectionTour {
 
     public Instant getConfirmedAt() { return confirmedAt; }
     public void setConfirmedAt(Instant confirmedAt) { this.confirmedAt = confirmedAt; }
+
+    public Instant getActualStartTime() { return actualStartTime; }
+    public void setActualStartTime(Instant actualStartTime) { this.actualStartTime = actualStartTime; }
+
+    public Instant getCompletedAt() { return completedAt; }
+    public void setCompletedAt(Instant completedAt) { this.completedAt = completedAt; }
 
     public Instant getCancelledAt() { return cancelledAt; }
     public void setCancelledAt(Instant cancelledAt) { this.cancelledAt = cancelledAt; }

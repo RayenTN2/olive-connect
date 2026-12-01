@@ -7,6 +7,7 @@ import ISIMS.olive_connect.dto.CollectionTourResponse;
 import ISIMS.olive_connect.dto.CreateCollectionTourRequest;
 import ISIMS.olive_connect.dto.EquipmentResponse;
 import ISIMS.olive_connect.dto.EquipmentStatusResponse;
+import ISIMS.olive_connect.dto.RecordHarvestQuantityRequest;
 import ISIMS.olive_connect.dto.TeamLeaderResponse;
 import ISIMS.olive_connect.dto.UpdateTourDropOffsRequest;
 import ISIMS.olive_connect.dto.UpdateTourStopsRequest;
@@ -20,12 +21,15 @@ import ISIMS.olive_connect.entity.EquipmentStatus;
 import ISIMS.olive_connect.entity.EquipmentType;
 import ISIMS.olive_connect.entity.HarvestRequest;
 import ISIMS.olive_connect.entity.HarvestRequestStatus;
+import ISIMS.olive_connect.entity.NotificationReferenceType;
+import ISIMS.olive_connect.entity.NotificationType;
 import ISIMS.olive_connect.entity.OilMill;
 import ISIMS.olive_connect.entity.OilMillDropOff;
 import ISIMS.olive_connect.entity.Orchard;
 import ISIMS.olive_connect.entity.OrchardHarvestStatus;
 import ISIMS.olive_connect.entity.Role;
 import ISIMS.olive_connect.entity.TourStop;
+import ISIMS.olive_connect.entity.TourStopStatus;
 import ISIMS.olive_connect.entity.User;
 import ISIMS.olive_connect.entity.Worker;
 import ISIMS.olive_connect.exception.ResourceNotFoundException;
@@ -54,6 +58,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -91,6 +96,7 @@ public class CollectionTourService {
     private final TourScheduleCalculationService scheduleCalculationService;
     private final WorkerRepository workerRepository;
     private final EquipmentRepository equipmentRepository;
+    private final NotificationService notificationService;
 
     public CollectionTourService(CollectionTourRepository tourRepository,
                                  HarvestRequestRepository harvestRequestRepository,
@@ -103,7 +109,8 @@ public class CollectionTourService {
                                  EquipmentAvailabilityService equipmentAvailabilityService,
                                  TourScheduleCalculationService scheduleCalculationService,
                                  WorkerRepository workerRepository,
-                                 EquipmentRepository equipmentRepository) {
+                                 EquipmentRepository equipmentRepository,
+                                 NotificationService notificationService) {
         this.tourRepository = tourRepository;
         this.harvestRequestRepository = harvestRequestRepository;
         this.orchardRepository = orchardRepository;
@@ -116,6 +123,7 @@ public class CollectionTourService {
         this.scheduleCalculationService = scheduleCalculationService;
         this.workerRepository = workerRepository;
         this.equipmentRepository = equipmentRepository;
+        this.notificationService = notificationService;
     }
 
     public CollectionTourResponse createTour(CreateCollectionTourRequest request, String createdBy) {
@@ -168,6 +176,249 @@ public class CollectionTourService {
 
     public CollectionTourResponse getTourById(String tourId) {
         return toResponse(findTour(tourId));
+    }
+
+    public List<CollectionTourResponse> getToursForTeamLeader(String userEmail, CollectionTourStatus status) {
+        User currentUser = resolveUserByEmail(userEmail);
+        List<CollectionTour> tours = (status != null)
+                ? tourRepository.findByTeamLeaderIdAndStatusOrderByPlannedStartTimeAsc(currentUser.getId(), status)
+                : tourRepository.findByTeamLeaderIdOrderByPlannedStartTimeAsc(currentUser.getId());
+        return toResponses(tours);
+    }
+
+    public CollectionTourResponse getTourByIdForTeamLeader(String tourId, String userEmail) {
+        return toResponse(findAuthorizedTourForTeamLeader(tourId, userEmail));
+    }
+
+    public CollectionTourResponse startTourForTeamLeader(String tourId, String userEmail) {
+        CollectionTour tour = findAuthorizedTourForTeamLeader(tourId, userEmail);
+        if (tour.getStatus() != CollectionTourStatus.CONFIRMED) {
+            throw new IllegalStateException("Only CONFIRMED tours can be started. Current status: " + tour.getStatus());
+        }
+
+        Instant now = Instant.now();
+        tour.setStatus(CollectionTourStatus.IN_PROGRESS);
+        tour.setActualStartTime(now);
+        tour.setUpdatedAt(now);
+        CollectionTour saved = tourRepository.save(tour);
+        notificationService.notifyUserByEmail(
+                saved.getCreatedBy(),
+                NotificationType.TOUR_STARTED,
+                "Collection Tour Started",
+                "Tour '" + saved.getTitle() + "' has started.",
+                saved.getId(),
+                NotificationReferenceType.COLLECTION_TOUR,
+                "TOUR_STARTED:" + saved.getId()
+        );
+        return toResponse(saved);
+    }
+
+    public CollectionTourResponse startStopForTeamLeader(String tourId, String stopId, String userEmail) {
+        CollectionTour tour = findAuthorizedInProgressTour(tourId, userEmail);
+        TourStop stop = findStopInTour(tour, stopId);
+        if (stop.getStatus() != TourStopStatus.PENDING) {
+            throw new IllegalStateException("Only PENDING stops can be started. Current status: " + stop.getStatus());
+        }
+
+        Instant now = Instant.now();
+        stop.setStatus(TourStopStatus.IN_PROGRESS);
+        stop.setStartedAt(now);
+        tour.setUpdatedAt(now);
+
+        syncOrchardAndRequestOnStopTransition(tour.getId(), stop, TourStopStatus.IN_PROGRESS, now);
+        return toResponse(tourRepository.save(tour));
+    }
+
+    public CollectionTourResponse completeStopForTeamLeader(String tourId, String stopId, String userEmail) {
+        CollectionTour tour = findAuthorizedInProgressTour(tourId, userEmail);
+        TourStop stop = findStopInTour(tour, stopId);
+        if (stop.getStatus() != TourStopStatus.IN_PROGRESS) {
+            throw new IllegalStateException("Only IN_PROGRESS stops can be completed. Current status: " + stop.getStatus());
+        }
+
+        Instant now = Instant.now();
+        stop.setStatus(TourStopStatus.COMPLETED);
+        stop.setCompletedAt(now);
+        tour.setUpdatedAt(now);
+
+        syncOrchardAndRequestOnStopTransition(tour.getId(), stop, TourStopStatus.COMPLETED, now);
+        return toResponse(tourRepository.save(tour));
+    }
+
+    public CollectionTourResponse skipStopForTeamLeader(String tourId, String stopId, String userEmail) {
+        CollectionTour tour = findAuthorizedInProgressTour(tourId, userEmail);
+        TourStop stop = findStopInTour(tour, stopId);
+        TourStopStatus currentStatus = stop.getStatus();
+        if (currentStatus != TourStopStatus.PENDING && currentStatus != TourStopStatus.IN_PROGRESS) {
+            throw new IllegalStateException("Only PENDING or IN_PROGRESS stops can be skipped. Current status: " + currentStatus);
+        }
+
+        Instant now = Instant.now();
+        stop.setStatus(TourStopStatus.SKIPPED);
+        stop.setSkippedAt(now);
+        tour.setUpdatedAt(now);
+
+        syncOrchardAndRequestOnStopTransition(tour.getId(), stop, TourStopStatus.SKIPPED, now);
+        return toResponse(tourRepository.save(tour));
+    }
+
+    public CollectionTourResponse completeTourForTeamLeader(String tourId, String userEmail) {
+        CollectionTour tour = findAuthorizedInProgressTour(tourId, userEmail);
+        List<TourStop> stops = tour.getStops() != null ? tour.getStops() : List.of();
+        boolean hasUnprocessedStop = stops.stream().anyMatch(s -> {
+            TourStopStatus st = s.getStatus();
+            return st != TourStopStatus.COMPLETED && st != TourStopStatus.SKIPPED;
+        });
+        if (hasUnprocessedStop) {
+            throw new IllegalStateException("Cannot complete tour while some stops are still PENDING or IN_PROGRESS.");
+        }
+
+        Instant now = Instant.now();
+        tour.setStatus(CollectionTourStatus.COMPLETED);
+        tour.setCompletedAt(now);
+        tour.setUpdatedAt(now);
+        CollectionTour saved = tourRepository.save(tour);
+        notificationService.notifyUserByEmail(
+                saved.getCreatedBy(),
+                NotificationType.TOUR_COMPLETED,
+                "Collection Tour Completed",
+                "Tour '" + saved.getTitle() + "' has been completed.",
+                saved.getId(),
+                NotificationReferenceType.COLLECTION_TOUR,
+                "TOUR_COMPLETED:" + saved.getId()
+        );
+        return toResponse(saved);
+    }
+
+    public CollectionTourResponse recordStopActualQuantityForTeamLeader(String tourId,
+                                                                        String stopId,
+                                                                        RecordHarvestQuantityRequest request,
+                                                                        String userEmail) {
+        if (request == null || request.getActualQuantityKg() == null
+                || Double.isNaN(request.getActualQuantityKg())
+                || Double.isInfinite(request.getActualQuantityKg())
+                || request.getActualQuantityKg() < 0.0) {
+            throw new IllegalArgumentException("Actual harvested quantity must be a non-negative number.");
+        }
+
+        CollectionTour tour = findAuthorizedInProgressTour(tourId, userEmail);
+        TourStop stop = findStopInTour(tour, stopId);
+        if (stop.getStatus() == TourStopStatus.SKIPPED) {
+            throw new IllegalStateException("Cannot record actual harvested quantity for a SKIPPED stop.");
+        }
+        if (stop.getStatus() != TourStopStatus.COMPLETED) {
+            throw new IllegalStateException("Actual harvested quantity can only be recorded for a COMPLETED stop. Current status: " + stop.getStatus());
+        }
+
+        Instant now = Instant.now();
+        stop.setActualQuantityKg(request.getActualQuantityKg());
+        stop.setQuantityRecordedAt(now);
+        recomputeTotals(tour);
+        tour.setUpdatedAt(now);
+        return toResponse(tourRepository.save(tour));
+    }
+
+    private CollectionTour findAuthorizedTourForTeamLeader(String tourId, String userEmail) {
+        User currentUser = resolveUserByEmail(userEmail);
+        CollectionTour tour = findTour(tourId);
+        if (currentUser.getRole() != Role.ADMIN && !currentUser.getId().equals(tour.getTeamLeaderId())) {
+            throw new SecurityException("Access denied: You are not assigned to this collection tour.");
+        }
+        return tour;
+    }
+
+    private CollectionTour findAuthorizedInProgressTour(String tourId, String userEmail) {
+        CollectionTour tour = findAuthorizedTourForTeamLeader(tourId, userEmail);
+        if (tour.getStatus() != CollectionTourStatus.IN_PROGRESS) {
+            throw new IllegalStateException("Tour must be IN_PROGRESS for this operation. Current status: " + tour.getStatus());
+        }
+        return tour;
+    }
+
+    private TourStop findStopInTour(CollectionTour tour, String stopId) {
+        if (tour.getStops() == null) {
+            throw new ResourceNotFoundException("Stop not found with id: " + stopId);
+        }
+        return tour.getStops().stream()
+                .filter(s -> stopId.equals(s.getId())
+                        || stopId.equals(s.getOrchardId())
+                        || stopId.equals(s.getHarvestRequestId()))
+                .findFirst()
+                .orElseThrow(() -> new ResourceNotFoundException("Stop not found with id: " + stopId));
+    }
+
+    private void syncOrchardAndRequestOnStopTransition(String tourId, TourStop stop, TourStopStatus targetStatus, Instant now) {
+        if (stop.getOrchardId() != null) {
+            orchardRepository.findById(stop.getOrchardId()).ifPresent(orchard -> {
+                if (targetStatus == TourStopStatus.IN_PROGRESS) {
+                    orchard.setHarvestStatus(OrchardHarvestStatus.IN_PROGRESS);
+                } else if (targetStatus == TourStopStatus.COMPLETED) {
+                    orchard.setHarvestStatus(OrchardHarvestStatus.HARVESTED);
+                } else if (targetStatus == TourStopStatus.SKIPPED
+                        && (orchard.getHarvestStatus() == OrchardHarvestStatus.SCHEDULED
+                        || orchard.getHarvestStatus() == OrchardHarvestStatus.IN_PROGRESS)) {
+                    orchard.setHarvestStatus(OrchardHarvestStatus.REQUESTED);
+                }
+                orchard.setUpdatedAt(now);
+                orchardRepository.save(orchard);
+
+                String orchardLabel = orchard.getName() != null ? orchard.getName() : "your orchard";
+                if (targetStatus == TourStopStatus.IN_PROGRESS) {
+                    notificationService.notifyUser(
+                            orchard.getFarmerId(),
+                            NotificationType.HARVEST_STARTED,
+                            "Harvesting Started",
+                            "Harvesting has started at " + orchardLabel + ".",
+                            orchard.getId(),
+                            NotificationReferenceType.ORCHARD,
+                            "STOP_STARTED:" + tourId + ":" + orchard.getId() + ":" + stop.getHarvestRequestId()
+                    );
+                } else if (targetStatus == TourStopStatus.COMPLETED) {
+                    notificationService.notifyUser(
+                            orchard.getFarmerId(),
+                            NotificationType.HARVEST_COMPLETED,
+                            "Harvesting Completed",
+                            "Harvesting is completed at " + orchardLabel + ".",
+                            orchard.getId(),
+                            NotificationReferenceType.ORCHARD,
+                            "STOP_COMPLETED:" + tourId + ":" + orchard.getId() + ":" + stop.getHarvestRequestId()
+                    );
+                } else if (targetStatus == TourStopStatus.SKIPPED) {
+                    notificationService.notifyUser(
+                            orchard.getFarmerId(),
+                            NotificationType.HARVEST_SKIPPED,
+                            "Orchard Stop Skipped",
+                            "The scheduled stop for " + orchardLabel + " was skipped and can be rescheduled.",
+                            orchard.getId(),
+                            NotificationReferenceType.ORCHARD,
+                            "STOP_SKIPPED:" + tourId + ":" + orchard.getId() + ":" + stop.getHarvestRequestId()
+                    );
+                }
+            });
+        }
+
+        if (stop.getHarvestRequestId() != null) {
+            harvestRequestRepository.findById(stop.getHarvestRequestId()).ifPresent(hr -> {
+                if (targetStatus == TourStopStatus.IN_PROGRESS
+                        && (hr.getStatus() == HarvestRequestStatus.SCHEDULED
+                        || hr.getStatus() == HarvestRequestStatus.APPROVED)) {
+                    hr.setStatus(HarvestRequestStatus.IN_PROGRESS);
+                } else if (targetStatus == TourStopStatus.COMPLETED) {
+                    hr.setStatus(HarvestRequestStatus.COMPLETED);
+                } else if (targetStatus == TourStopStatus.SKIPPED
+                        && (hr.getStatus() == HarvestRequestStatus.SCHEDULED
+                        || hr.getStatus() == HarvestRequestStatus.IN_PROGRESS)) {
+                    hr.setStatus(HarvestRequestStatus.APPROVED);
+                }
+                hr.setUpdatedAt(now);
+                harvestRequestRepository.save(hr);
+            });
+        }
+    }
+
+    private User resolveUserByEmail(String userEmail) {
+        return userRepository.findByEmail(userEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found with email: " + userEmail));
     }
 
     public CollectionTourResponse updateStops(String tourId, UpdateTourStopsRequest request) {
@@ -284,6 +535,7 @@ public class CollectionTourService {
 
         CollectionTour saved = tourRepository.save(tour);
         syncStatusesOnTourConfirmed(saved);
+        notifyTourConfirmed(saved);
 
         return toResponse(saved);
     }
@@ -321,8 +573,77 @@ public class CollectionTourService {
 
         CollectionTour saved = tourRepository.save(tour);
         syncStatusesOnTourCancelled(saved);
+        notifyTourCancelled(saved);
 
         return toResponse(saved);
+    }
+
+    private void notifyTourConfirmed(CollectionTour tour) {
+        notificationService.notifyUser(
+                tour.getTeamLeaderId(),
+                NotificationType.TOUR_ASSIGNED,
+                "Collection Tour Assigned",
+                "You have been assigned to tour '" + tour.getTitle() + "'.",
+                tour.getId(),
+                NotificationReferenceType.COLLECTION_TOUR,
+                "TOUR_ASSIGNED:" + tour.getId() + ":" + tour.getTeamLeaderId()
+        );
+        notifyFarmersForTour(
+                tour,
+                NotificationType.COLLECTION_SCHEDULED,
+                "Collection Scheduled",
+                "A collection tour ('" + tour.getTitle() + "') has been scheduled for your orchard.",
+                "COLLECTION_SCHEDULED"
+        );
+    }
+
+    private void notifyTourCancelled(CollectionTour tour) {
+        notificationService.notifyUser(
+                tour.getTeamLeaderId(),
+                NotificationType.TOUR_CANCELLED,
+                "Collection Tour Cancelled",
+                "Tour '" + tour.getTitle() + "' has been cancelled.",
+                tour.getId(),
+                NotificationReferenceType.COLLECTION_TOUR,
+                "TOUR_CANCELLED:" + tour.getId() + ":" + tour.getTeamLeaderId()
+        );
+        notifyFarmersForTour(
+                tour,
+                NotificationType.TOUR_CANCELLED,
+                "Scheduled Collection Cancelled",
+                "Collection tour '" + tour.getTitle() + "' has been cancelled.",
+                "TOUR_CANCELLED"
+        );
+    }
+
+    private void notifyFarmersForTour(CollectionTour tour,
+                                      NotificationType type,
+                                      String title,
+                                      String message,
+                                      String keyPrefix) {
+        if (tour.getStops() == null || tour.getStops().isEmpty()) {
+            return;
+        }
+        Set<String> orchardIds = tour.getStops().stream()
+                .map(TourStop::getOrchardId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        if (orchardIds.isEmpty()) {
+            return;
+        }
+        orchardRepository.findAllById(orchardIds).stream()
+                .map(Orchard::getFarmerId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .forEach(farmerId -> notificationService.notifyUser(
+                        farmerId,
+                        type,
+                        title,
+                        message,
+                        tour.getId(),
+                        NotificationReferenceType.COLLECTION_TOUR,
+                        keyPrefix + ":" + tour.getId() + ":" + farmerId
+                ));
     }
 
     public AvailableTourResourcesResponse getAvailableResourcesForTour(String tourId) {
@@ -832,10 +1153,12 @@ public class CollectionTourService {
             }
 
             TourStop stop = new TourStop();
+            stop.setId(UUID.randomUUID().toString());
             stop.setVisitOrder(i + 1);
             stop.setHarvestRequestId(hr.getId());
             stop.setOrchardId(orchard.getId());
             stop.setEstimatedQuantityKg(hr.getEstimatedQuantityKg() != null ? hr.getEstimatedQuantityKg() : 0.0);
+            stop.setStatus(TourStopStatus.PENDING);
             stops.add(stop);
         }
         return stops;
@@ -906,11 +1229,21 @@ public class CollectionTourService {
         double totalHarvestKg = tour.getStops().stream()
                 .mapToDouble(TourStop::getEstimatedQuantityKg)
                 .sum();
+        boolean hasActual = tour.getStops().stream()
+                .anyMatch(stop -> stop.getActualQuantityKg() != null);
+        Double totalActualKg = hasActual
+                ? tour.getStops().stream()
+                    .map(TourStop::getActualQuantityKg)
+                    .filter(Objects::nonNull)
+                    .mapToDouble(Double::doubleValue)
+                    .sum()
+                : null;
         double totalAllocatedKg = tour.getDropOffs().stream()
                 .mapToDouble(OilMillDropOff::getAllocatedQuantityKg)
                 .sum();
 
         tour.setTotalQuantityKg(totalHarvestKg);
+        tour.setTotalActualQuantityKg(totalActualKg);
         tour.setTotalAllocatedQuantityKg(totalAllocatedKg);
     }
 }
