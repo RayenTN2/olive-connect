@@ -6,7 +6,7 @@ import Periods from '../../components/logistics/Periods.jsx'
 import { ActiveSwitch, ResourceTours } from '../../components/logistics/Resource.jsx'
 import WorkerWindow from '../../components/logistics/WorkerWindow.jsx'
 import { daysKey, statuses } from '../../logistics/calendar.js'
-import { loadCalendar, loadWorkers } from '../../logistics/loaders.js'
+import { loadCalendar, loadPeriods, loadWorkers } from '../../logistics/loaders.js'
 import { GONE } from '../../logistics/save.js'
 import { resourcesChanged } from '../../logistics/useRun.js'
 import { revalidate } from '../../planning/cache.js'
@@ -24,6 +24,7 @@ const read = (id) => async () => (await getResources('workers')).find((worker) =
 
 function Worker({ id, query }) {
   const workers = useLoad('workers', loadWorkers)
+  useLoad(`workers|${id}`, loadPeriods) // asked now: the periods block appears only once the worker is known
   const [now, setNow] = useState(() => Date.now())
   const span = daysKey(tunisDay(now), DAYS)
   const calendar = useLoad(span, loadCalendar)

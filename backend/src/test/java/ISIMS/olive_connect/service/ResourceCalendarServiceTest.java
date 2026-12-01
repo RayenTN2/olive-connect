@@ -187,4 +187,14 @@ class ResourceCalendarServiceTest {
         assertThrows(RuntimeException.class, () -> service.getCalendar(START, START));
         verifyNoInteractions(tourRepository, workerUnavailabilityRepository, equipmentUnavailabilityRepository);
     }
+
+    @Test
+    void failingRead_isReportedAsItself() {
+        when(tourRepository.findByStatusIn(CollectionTourService.CAPACITY_RESERVED_STATUSES))
+                .thenThrow(new IllegalStateException("database unavailable"));
+
+        IllegalStateException ex = assertThrows(IllegalStateException.class, () -> service.getCalendar(START, END));
+
+        assertEquals("database unavailable", ex.getMessage());
+    }
 }
