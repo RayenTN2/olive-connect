@@ -2,6 +2,7 @@ package ISIMS.olive_connect.repository;
 
 import ISIMS.olive_connect.entity.CustomEquipmentType;
 import ISIMS.olive_connect.entity.Equipment;
+import ISIMS.olive_connect.entity.OilMill;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -31,6 +32,7 @@ public class EquipmentIndexInitializer {
     public void createIndexes() {
         createUniqueIndex(Equipment.class, "reference");
         createUniqueIndex(CustomEquipmentType.class, "code");
+        createUniqueIndex(OilMill.class, "name"); // the service compares names ignoring case; this stops exact twins sent at once
     }
 
     private void createUniqueIndex(Class<?> entity, String field) {

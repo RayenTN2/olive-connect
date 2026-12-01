@@ -268,14 +268,12 @@ public class HarvestRequestService {
         Orchard orchard = orchardRepository.findById(savedRequest.getOrchardId()).orElse(null);
         User farmer = userRepository.findById(savedRequest.getFarmerId()).orElse(null);
 
-        String orchardLabel = orchard != null && orchard.getName() != null ? orchard.getName() : "your orchard";
+        String orchardLabel = orchard != null && orchard.getName() != null ? "votre verger « " + orchard.getName() + " »" : "votre verger";
         NotificationType notifType = accepted
                 ? NotificationType.HARVEST_REQUEST_APPROVED
                 : NotificationType.HARVEST_REQUEST_REJECTED;
-        String title = accepted ? "Harvest Request Accepted" : "Harvest Request Rejected";
-        String message = accepted
-                ? "Your harvest request for " + orchardLabel + " has been accepted."
-                : "Your harvest request for " + orchardLabel + " has been rejected.";
+        String title = accepted ? "Demande de récolte acceptée" : "Demande de récolte refusée";
+        String message = "Votre demande de récolte pour " + orchardLabel + (accepted ? " a été acceptée." : " a été refusée.");
         notificationService.notifyUser(
                 savedRequest.getFarmerId(),
                 notifType,

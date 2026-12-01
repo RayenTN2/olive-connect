@@ -37,6 +37,11 @@ export function canPlan(role) {
   return role === 'COLLECTION_MANAGER' || role === 'ADMIN'
 }
 
+// Same role as the backend's farmer endpoints (hasRole('FARMER'), no ADMIN)
+export function canFarm(role) {
+  return role === 'FARMER'
+}
+
 export function canLeadTours(role) {
   return role === 'TEAM_LEADER'
 }

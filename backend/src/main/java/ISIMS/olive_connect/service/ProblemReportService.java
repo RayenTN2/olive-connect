@@ -25,6 +25,21 @@ import java.util.stream.Collectors;
 @Service
 public class ProblemReportService {
 
+    // Same words as the app (frontend planning/labels.js): notifications are read by people, in French
+    private static final Map<ProblemType, String> PROBLEM_LABELS = Map.of(
+            ProblemType.PEST_INFESTATION, "Ravageurs",
+            ProblemType.DISEASE, "Maladie",
+            ProblemType.HEAVY_RAIN, "Fortes pluies",
+            ProblemType.STRONG_WIND, "Vent fort",
+            ProblemType.WATER_SHORTAGE, "Manque d’eau",
+            ProblemType.EQUIPMENT_DAMAGE, "Matériel endommagé",
+            ProblemType.OTHER, "Autre problème");
+    private static final Map<ProblemStatus, String> STATUS_LABELS = Map.of(
+            ProblemStatus.PENDING_REVIEW, "à examiner",
+            ProblemStatus.UNDER_REVIEW, "en cours d’examen",
+            ProblemStatus.RESOLVED, "résolu",
+            ProblemStatus.REJECTED, "rejeté");
+
     private final ProblemReportRepository problemReportRepository;
     private final OrchardRepository orchardRepository;
     private final UserRepository userRepository;
@@ -63,8 +78,8 @@ public class ProblemReportService {
         notificationService.notifyActiveUsersByRole(
                 Role.COLLECTION_MANAGER,
                 NotificationType.FIELD_ALERT_CREATED,
-                "New Field Alert Reported",
-                "A " + savedReport.getProblemType() + " problem was reported for orchard " + orchard.getName() + ".",
+                "Nouvelle alerte terrain",
+                "Problème signalé (" + PROBLEM_LABELS.getOrDefault(savedReport.getProblemType(), "Autre problème") + ") sur le verger « " + orchard.getName() + " ».",
                 savedReport.getId(),
                 NotificationReferenceType.PROBLEM_REPORT,
                 "FIELD_ALERT_CREATED:" + savedReport.getId()
@@ -128,12 +143,12 @@ public class ProblemReportService {
         report.setStatus(newStatus);
         ProblemReport updatedReport = problemReportRepository.save(report);
         Orchard orchard = orchardRepository.findById(updatedReport.getOrchardId()).orElse(null);
-        String orchardLabel = orchard != null && orchard.getName() != null ? orchard.getName() : "your orchard";
+        String orchardLabel = orchard != null && orchard.getName() != null ? "votre verger « " + orchard.getName() + " »" : "votre verger";
         notificationService.notifyUser(
                 updatedReport.getFarmerId(),
                 NotificationType.FIELD_ALERT_UPDATED,
-                "Field Alert Status Updated",
-                "Your problem report for " + orchardLabel + " is now " + newStatus + ".",
+                "Signalement mis à jour",
+                "Votre signalement pour " + orchardLabel + " est maintenant : " + STATUS_LABELS.getOrDefault(newStatus, String.valueOf(newStatus)) + ".",
                 updatedReport.getId(),
                 NotificationReferenceType.PROBLEM_REPORT,
                 "FIELD_ALERT_STATUS:" + updatedReport.getId() + ":" + newStatus

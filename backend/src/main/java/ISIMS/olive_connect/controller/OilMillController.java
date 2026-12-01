@@ -13,6 +13,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/oil-mills")
+// The Logistics Manager manages the mills (team decision of 2026-12-01); the Collection Manager reads them to plan tours
 public class OilMillController {
 
     private final OilMillService oilMillService;
@@ -22,7 +23,7 @@ public class OilMillController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('COLLECTION_MANAGER', 'LOGISTICS_MANAGER', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('LOGISTICS_MANAGER', 'ADMIN')")
     public ResponseEntity<OilMillResponse> createOilMill(@Valid @RequestBody OilMillRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(oilMillService.createOilMill(request));
     }
@@ -40,7 +41,7 @@ public class OilMillController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('COLLECTION_MANAGER', 'LOGISTICS_MANAGER', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('LOGISTICS_MANAGER', 'ADMIN')")
     public ResponseEntity<OilMillResponse> updateOilMill(
             @PathVariable String id,
             @Valid @RequestBody OilMillRequest request) {
@@ -48,7 +49,7 @@ public class OilMillController {
     }
 
     @PatchMapping("/{id}/status")
-    @PreAuthorize("hasAnyRole('COLLECTION_MANAGER', 'LOGISTICS_MANAGER', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('LOGISTICS_MANAGER', 'ADMIN')")
     public ResponseEntity<OilMillResponse> updateOilMillStatus(
             @PathVariable String id,
             @RequestParam boolean active) {

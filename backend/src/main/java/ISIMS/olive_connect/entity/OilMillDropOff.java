@@ -13,6 +13,22 @@ public class OilMillDropOff {
     private Double latitude;
     private Double longitude;
 
+    // Filled by the team leader while the tour runs (real times, not estimates)
+    private DropOffStatus status = DropOffStatus.PENDING;
+    private Instant arrivedAt;
+    private Double deliveredQuantityKg;
+    private Instant deliveredAt;
+
+    // Saved before mills had a status: not reached
+    public DropOffStatus getStatus() { return status != null ? status : DropOffStatus.PENDING; }
+    public void setStatus(DropOffStatus status) { this.status = status; }
+    public Instant getArrivedAt() { return arrivedAt; }
+    public void setArrivedAt(Instant arrivedAt) { this.arrivedAt = arrivedAt; }
+    public Double getDeliveredQuantityKg() { return deliveredQuantityKg; }
+    public void setDeliveredQuantityKg(Double deliveredQuantityKg) { this.deliveredQuantityKg = deliveredQuantityKg; }
+    public Instant getDeliveredAt() { return deliveredAt; }
+    public void setDeliveredAt(Instant deliveredAt) { this.deliveredAt = deliveredAt; }
+
     public String getOilMillName() { return oilMillName; }
     public void setOilMillName(String oilMillName) { this.oilMillName = oilMillName; }
 

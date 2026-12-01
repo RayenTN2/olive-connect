@@ -44,6 +44,16 @@
   color: var(--green);
 }
 
+.tl-stop-badge.mill-ARRIVED {
+  background: var(--blue-tint);
+  color: var(--blue-ink);
+}
+
+.tl-stop-badge.mill-DELIVERED {
+  background: color-mix(in srgb, var(--green) 16%, transparent);
+  color: var(--green);
+}
+
 .tl-stop-badge.SKIPPED {
   background: var(--surface-2);
   color: var(--muted);

@@ -7,6 +7,7 @@ import ISIMS.olive_connect.dto.CollectionTourResponse;
 import ISIMS.olive_connect.dto.CreateCollectionTourRequest;
 import ISIMS.olive_connect.dto.EquipmentResponse;
 import ISIMS.olive_connect.dto.EquipmentStatusResponse;
+import ISIMS.olive_connect.dto.RecordDeliveryRequest;
 import ISIMS.olive_connect.dto.RecordHarvestQuantityRequest;
 import ISIMS.olive_connect.dto.TeamLeaderResponse;
 import ISIMS.olive_connect.dto.UpdateTourDropOffsRequest;
@@ -16,6 +17,7 @@ import ISIMS.olive_connect.dto.WorkerResponse;
 import ISIMS.olive_connect.entity.AccountStatus;
 import ISIMS.olive_connect.entity.CollectionTour;
 import ISIMS.olive_connect.entity.CollectionTourStatus;
+import ISIMS.olive_connect.entity.DropOffStatus;
 import ISIMS.olive_connect.entity.Equipment;
 import ISIMS.olive_connect.entity.EquipmentStatus;
 import ISIMS.olive_connect.entity.EquipmentType;
@@ -204,8 +206,8 @@ public class CollectionTourService {
         notificationService.notifyUserByEmail(
                 saved.getCreatedBy(),
                 NotificationType.TOUR_STARTED,
-                "Collection Tour Started",
-                "Tour '" + saved.getTitle() + "' has started.",
+                "Tournée démarrée",
+                "La tournée « " + saved.getTitle() + " » a démarré à " + clock(now) + ".",
                 saved.getId(),
                 NotificationReferenceType.COLLECTION_TOUR,
                 "TOUR_STARTED:" + saved.getId()
@@ -219,6 +221,7 @@ public class CollectionTourService {
         if (stop.getStatus() != TourStopStatus.PENDING) {
             throw new IllegalStateException("Only PENDING stops can be started. Current status: " + stop.getStatus());
         }
+        requireTurn(tour, stop);
 
         Instant now = Instant.now();
         stop.setStatus(TourStopStatus.IN_PROGRESS);
@@ -226,7 +229,11 @@ public class CollectionTourService {
         tour.setUpdatedAt(now);
 
         syncOrchardAndRequestOnStopTransition(tour.getId(), stop, TourStopStatus.IN_PROGRESS, now);
-        return toResponse(tourRepository.save(tour));
+        CollectionTour saved = tourRepository.save(tour);
+        notifyManager(saved, NotificationType.STOP_STARTED, "Récolte commencée",
+                stopPlace(saved, stop) + " : récolte commencée à " + clock(now) + planned(stop.getEstimatedArrival()) + ".",
+                "STOP_STARTED:" + saved.getId() + ":" + stopKey(stop));
+        return toResponse(saved);
     }
 
     public CollectionTourResponse completeStopForTeamLeader(String tourId, String stopId, String userEmail) {
@@ -242,7 +249,12 @@ public class CollectionTourService {
         tour.setUpdatedAt(now);
 
         syncOrchardAndRequestOnStopTransition(tour.getId(), stop, TourStopStatus.COMPLETED, now);
-        return toResponse(tourRepository.save(tour));
+        CollectionTour saved = tourRepository.save(tour);
+        String harvested = stop.getActualQuantityKg() != null ? ", " + kg(stop.getActualQuantityKg()) + " récoltés" : "";
+        notifyManager(saved, NotificationType.STOP_COMPLETED, "Récolte terminée",
+                stopPlace(saved, stop) + " : récolte terminée à " + clock(now) + planned(stop.getEstimatedDeparture()) + harvested + ".",
+                "STOP_COMPLETED:" + saved.getId() + ":" + stopKey(stop));
+        return toResponse(saved);
     }
 
     public CollectionTourResponse skipStopForTeamLeader(String tourId, String stopId, String userEmail) {
@@ -252,6 +264,7 @@ public class CollectionTourService {
         if (currentStatus != TourStopStatus.PENDING && currentStatus != TourStopStatus.IN_PROGRESS) {
             throw new IllegalStateException("Only PENDING or IN_PROGRESS stops can be skipped. Current status: " + currentStatus);
         }
+        requireTurn(tour, stop);
 
         Instant now = Instant.now();
         stop.setStatus(TourStopStatus.SKIPPED);
@@ -259,7 +272,11 @@ public class CollectionTourService {
         tour.setUpdatedAt(now);
 
         syncOrchardAndRequestOnStopTransition(tour.getId(), stop, TourStopStatus.SKIPPED, now);
-        return toResponse(tourRepository.save(tour));
+        CollectionTour saved = tourRepository.save(tour);
+        notifyManager(saved, NotificationType.STOP_SKIPPED, "Arrêt ignoré",
+                stopPlace(saved, stop) + " : arrêt ignoré à " + clock(now) + ".",
+                "STOP_SKIPPED:" + saved.getId() + ":" + stopKey(stop));
+        return toResponse(saved);
     }
 
     public CollectionTourResponse completeTourForTeamLeader(String tourId, String userEmail) {
@@ -272,6 +289,9 @@ public class CollectionTourService {
         if (hasUnprocessedStop) {
             throw new IllegalStateException("Cannot complete tour while some stops are still PENDING or IN_PROGRESS.");
         }
+        if (dropOffsOf(tour).stream().anyMatch(dropOff -> dropOff.getStatus() != DropOffStatus.DELIVERED)) {
+            throw new IllegalStateException("Record the quantity unloaded at every oil mill before completing the tour.");
+        }
 
         Instant now = Instant.now();
         tour.setStatus(CollectionTourStatus.COMPLETED);
@@ -281,8 +301,8 @@ public class CollectionTourService {
         notificationService.notifyUserByEmail(
                 saved.getCreatedBy(),
                 NotificationType.TOUR_COMPLETED,
-                "Collection Tour Completed",
-                "Tour '" + saved.getTitle() + "' has been completed.",
+                "Tournée terminée",
+                "La tournée « " + saved.getTitle() + " » s’est terminée à " + clock(now) + ".",
                 saved.getId(),
                 NotificationReferenceType.COLLECTION_TOUR,
                 "TOUR_COMPLETED:" + saved.getId()
@@ -310,12 +330,24 @@ public class CollectionTourService {
             throw new IllegalStateException("Actual harvested quantity can only be recorded for a COMPLETED stop. Current status: " + stop.getStatus());
         }
 
+        double unloaded = deliveredTotal(tour, null);
+        double harvestedAfter = harvestedTotal(tour) - quantityOf(stop) + request.getActualQuantityKg();
+        if (harvestedAfter + QUANTITY_TOLERANCE_KG < unloaded) {
+            throw new IllegalArgumentException("The harvested total cannot fall below what was already unloaded: "
+                    + kgNumber(unloaded) + " kg unloaded.");
+        }
+
+        boolean correction = stop.getActualQuantityKg() != null;
         Instant now = Instant.now();
         stop.setActualQuantityKg(request.getActualQuantityKg());
         stop.setQuantityRecordedAt(now);
         recomputeTotals(tour);
         tour.setUpdatedAt(now);
-        return toResponse(tourRepository.save(tour));
+        CollectionTour saved = tourRepository.save(tour);
+        notifyManager(saved, NotificationType.STOP_QUANTITY_RECORDED, correction ? "Quantité récoltée corrigée" : "Quantité récoltée enregistrée",
+                stopPlace(saved, stop) + " : " + kg(stop.getActualQuantityKg()) + " récoltés (estimés " + kg(stop.getEstimatedQuantityKg()) + ").",
+                "STOP_QUANTITY:" + saved.getId() + ":" + stopKey(stop) + ":" + kgNumber(stop.getActualQuantityKg()));
+        return toResponse(saved);
     }
 
     private CollectionTour findAuthorizedTourForTeamLeader(String tourId, String userEmail) {
@@ -333,6 +365,171 @@ public class CollectionTourService {
             throw new IllegalStateException("Tour must be IN_PROGRESS for this operation. Current status: " + tour.getStatus());
         }
         return tour;
+    }
+
+    // A tour is driven in route order: orchards by visit order, then the mills in their listed order.
+    // A skipped orchard counts as passed.
+    private static boolean isPassed(TourStop stop) {
+        return stop.getStatus() == TourStopStatus.COMPLETED || stop.getStatus() == TourStopStatus.SKIPPED;
+    }
+
+    private static List<TourStop> stopsInOrder(CollectionTour tour) {
+        List<TourStop> stops = tour.getStops() != null ? tour.getStops() : List.of();
+        return stops.stream().sorted(Comparator.comparingInt(TourStop::getVisitOrder)).toList();
+    }
+
+    private static List<OilMillDropOff> dropOffsOf(CollectionTour tour) {
+        return tour.getDropOffs() != null ? tour.getDropOffs() : List.of();
+    }
+
+    private static String nameOf(TourStop stop) {
+        return stop.getOrchardName() != null ? stop.getOrchardName() : "stop " + stop.getVisitOrder();
+    }
+
+    // Every orchard before this one must be finished or skipped
+    private static void requireTurn(CollectionTour tour, TourStop stop) {
+        for (TourStop earlier : stopsInOrder(tour)) {
+            if (earlier == stop) return;
+            if (!isPassed(earlier)) {
+                throw new IllegalStateException("Finish or skip the orchard '" + nameOf(earlier) + "' before this one.");
+            }
+        }
+    }
+
+    // position: 1 for the first mill of the tour
+    private static OilMillDropOff dropOffAt(CollectionTour tour, int position) {
+        List<OilMillDropOff> dropOffs = dropOffsOf(tour);
+        if (position < 1 || position > dropOffs.size()) {
+            throw new ResourceNotFoundException("Oil mill stop not found at position: " + position);
+        }
+        return dropOffs.get(position - 1);
+    }
+
+    private static String nameOf(OilMillDropOff dropOff, int position) {
+        return dropOff.getOilMillName() != null ? dropOff.getOilMillName() : "mill " + position;
+    }
+
+    // The team reaches a mill: every orchard is done and every earlier mill is unloaded
+    public CollectionTourResponse arriveAtMillForTeamLeader(String tourId, int position, String userEmail) {
+        CollectionTour tour = findAuthorizedInProgressTour(tourId, userEmail);
+        OilMillDropOff dropOff = dropOffAt(tour, position);
+        if (dropOff.getStatus() != DropOffStatus.PENDING) {
+            throw new IllegalStateException("The team has already arrived at this oil mill.");
+        }
+        if (!stopsInOrder(tour).stream().allMatch(CollectionTourService::isPassed)) {
+            throw new IllegalStateException("Finish or skip every orchard before going to an oil mill.");
+        }
+        // Without it, nothing tells how much may be unloaded
+        for (TourStop stop : stopsInOrder(tour)) {
+            if (stop.getStatus() == TourStopStatus.COMPLETED && stop.getActualQuantityKg() == null) {
+                throw new IllegalStateException("Record the harvested quantity at '" + nameOf(stop) + "' before going to an oil mill.");
+            }
+        }
+        List<OilMillDropOff> dropOffs = dropOffsOf(tour);
+        for (int i = 0; i < position - 1; i++) {
+            if (dropOffs.get(i).getStatus() != DropOffStatus.DELIVERED) {
+                throw new IllegalStateException("Record the quantity unloaded at '" + nameOf(dropOffs.get(i), i + 1) + "' before going to the next oil mill.");
+            }
+        }
+
+        Instant now = Instant.now();
+        dropOff.setStatus(DropOffStatus.ARRIVED);
+        dropOff.setArrivedAt(now);
+        tour.setUpdatedAt(now);
+        CollectionTour saved = tourRepository.save(tour);
+        notifyManager(saved, NotificationType.MILL_ARRIVED, "Arrivée au pressoir",
+                millPlace(saved, dropOff, position) + " : arrivée à " + clock(now) + planned(dropOff.getEstimatedArrival()) + ".",
+                "MILL_ARRIVED:" + saved.getId() + ":" + position);
+        return toResponse(saved);
+    }
+
+    // The quantity unloaded at a mill; it can be corrected while the tour runs, the first unloading time stays
+    public CollectionTourResponse recordDeliveryForTeamLeader(String tourId, int position, RecordDeliveryRequest request, String userEmail) {
+        Double quantity = request != null ? request.getDeliveredQuantityKg() : null;
+        if (quantity == null || quantity.isNaN() || quantity.isInfinite() || quantity < 0.0) {
+            throw new IllegalArgumentException("Delivered quantity must be a non-negative number.");
+        }
+        CollectionTour tour = findAuthorizedInProgressTour(tourId, userEmail);
+        OilMillDropOff dropOff = dropOffAt(tour, position);
+        if (dropOff.getStatus() == DropOffStatus.PENDING) {
+            throw new IllegalStateException("Arrive at the oil mill before recording the unloaded quantity.");
+        }
+
+        double harvested = harvestedTotal(tour);
+        double unloadedElsewhere = deliveredTotal(tour, dropOff); // a correction replaces this mill's own figure
+        if (unloadedElsewhere + quantity > harvested + QUANTITY_TOLERANCE_KG) {
+            throw new IllegalArgumentException("Cannot unload more than was harvested: " + kgNumber(harvested) + " kg harvested, "
+                    + kgNumber(unloadedElsewhere) + " kg already unloaded, " + kgNumber(Math.max(0, harvested - unloadedElsewhere)) + " kg left.");
+        }
+
+        boolean correction = dropOff.getStatus() == DropOffStatus.DELIVERED;
+        Instant now = Instant.now();
+        dropOff.setDeliveredQuantityKg(quantity);
+        if (dropOff.getStatus() == DropOffStatus.ARRIVED) {
+            dropOff.setStatus(DropOffStatus.DELIVERED);
+            dropOff.setDeliveredAt(now);
+        }
+        tour.setUpdatedAt(now);
+        CollectionTour saved = tourRepository.save(tour);
+        notifyManager(saved, NotificationType.MILL_DELIVERED, correction ? "Quantité déchargée corrigée" : "Déchargement au pressoir",
+                millPlace(saved, dropOff, position) + " : " + kg(quantity) + " déchargés"
+                        + (correction ? "" : " à " + clock(now)) + " (prévus " + kg(dropOff.getAllocatedQuantityKg()) + ").",
+                "MILL_DELIVERED:" + saved.getId() + ":" + position + ":" + kgNumber(quantity));
+        return toResponse(saved);
+    }
+
+    // Weighing rounds: half a kilo is not a refusal
+    private static final double QUANTITY_TOLERANCE_KG = 0.5;
+    private static final java.time.format.DateTimeFormatter CLOCK = java.time.format.DateTimeFormatter.ofPattern("HH:mm").withZone(TOUR_ZONE);
+
+    private static double quantityOf(TourStop stop) {
+        return stop.getActualQuantityKg() != null ? stop.getActualQuantityKg() : 0.0;
+    }
+
+    // What the team harvested; a skipped orchard gives nothing
+    private static double harvestedTotal(CollectionTour tour) {
+        return stopsInOrder(tour).stream().filter(stop -> stop.getStatus() == TourStopStatus.COMPLETED).mapToDouble(CollectionTourService::quantityOf).sum();
+    }
+
+    // What was unloaded at the mills, leaving out one mill (null: none)
+    private static double deliveredTotal(CollectionTour tour, OilMillDropOff except) {
+        return dropOffsOf(tour).stream().filter(dropOff -> dropOff != except && dropOff.getDeliveredQuantityKg() != null)
+                .mapToDouble(OilMillDropOff::getDeliveredQuantityKg).sum();
+    }
+
+    private static String clock(Instant instant) {
+        return CLOCK.format(instant);
+    }
+
+    private static String planned(Instant estimate) {
+        return estimate != null ? " (prévue " + clock(estimate) + ")" : "";
+    }
+
+    // 760 → "760", 760.5 → "760,5"
+    private static String kgNumber(double value) {
+        double rounded = Math.round(value * 10.0) / 10.0;
+        return rounded == Math.rint(rounded) ? String.valueOf((long) rounded) : String.valueOf(rounded).replace('.', ',');
+    }
+
+    private static String kg(double value) {
+        return kgNumber(value) + " kg";
+    }
+
+    private static String stopKey(TourStop stop) {
+        return stop.getId() != null ? stop.getId() : stop.getOrchardId();
+    }
+
+    private static String stopPlace(CollectionTour tour, TourStop stop) {
+        return "Tournée « " + tour.getTitle() + " » · " + nameOf(stop) + " (arrêt " + stop.getVisitOrder() + "/" + stopsInOrder(tour).size() + ")";
+    }
+
+    private static String millPlace(CollectionTour tour, OilMillDropOff dropOff, int position) {
+        return "Tournée « " + tour.getTitle() + " » · " + nameOf(dropOff, position) + " (pressoir " + position + "/" + dropOffsOf(tour).size() + ")";
+    }
+
+    // The Collection Manager who planned the tour follows it stop by stop
+    private void notifyManager(CollectionTour tour, NotificationType type, String title, String message, String key) {
+        notificationService.notifyUserByEmail(tour.getCreatedBy(), type, title, message, tour.getId(), NotificationReferenceType.COLLECTION_TOUR, key);
     }
 
     private TourStop findStopInTour(CollectionTour tour, String stopId) {
@@ -362,13 +559,13 @@ public class CollectionTourService {
                 orchard.setUpdatedAt(now);
                 orchardRepository.save(orchard);
 
-                String orchardLabel = orchard.getName() != null ? orchard.getName() : "your orchard";
+                String orchardLabel = orchard.getName() != null ? "votre verger « " + orchard.getName() + " »" : "votre verger";
                 if (targetStatus == TourStopStatus.IN_PROGRESS) {
                     notificationService.notifyUser(
                             orchard.getFarmerId(),
                             NotificationType.HARVEST_STARTED,
-                            "Harvesting Started",
-                            "Harvesting has started at " + orchardLabel + ".",
+                            "Récolte commencée",
+                            "La récolte a commencé sur " + orchardLabel + ".",
                             orchard.getId(),
                             NotificationReferenceType.ORCHARD,
                             "STOP_STARTED:" + tourId + ":" + orchard.getId() + ":" + stop.getHarvestRequestId()
@@ -377,8 +574,8 @@ public class CollectionTourService {
                     notificationService.notifyUser(
                             orchard.getFarmerId(),
                             NotificationType.HARVEST_COMPLETED,
-                            "Harvesting Completed",
-                            "Harvesting is completed at " + orchardLabel + ".",
+                            "Récolte terminée",
+                            "La récolte est terminée sur " + orchardLabel + ".",
                             orchard.getId(),
                             NotificationReferenceType.ORCHARD,
                             "STOP_COMPLETED:" + tourId + ":" + orchard.getId() + ":" + stop.getHarvestRequestId()
@@ -387,8 +584,8 @@ public class CollectionTourService {
                     notificationService.notifyUser(
                             orchard.getFarmerId(),
                             NotificationType.HARVEST_SKIPPED,
-                            "Orchard Stop Skipped",
-                            "The scheduled stop for " + orchardLabel + " was skipped and can be rescheduled.",
+                            "Passage reporté",
+                            "L’équipe n’a pas pu passer sur " + orchardLabel + " : la récolte pourra être replanifiée.",
                             orchard.getId(),
                             NotificationReferenceType.ORCHARD,
                             "STOP_SKIPPED:" + tourId + ":" + orchard.getId() + ":" + stop.getHarvestRequestId()
@@ -582,8 +779,8 @@ public class CollectionTourService {
         notificationService.notifyUser(
                 tour.getTeamLeaderId(),
                 NotificationType.TOUR_ASSIGNED,
-                "Collection Tour Assigned",
-                "You have been assigned to tour '" + tour.getTitle() + "'.",
+                "Tournée assignée",
+                "Vous êtes chef d’équipe de la tournée « " + tour.getTitle() + " ».",
                 tour.getId(),
                 NotificationReferenceType.COLLECTION_TOUR,
                 "TOUR_ASSIGNED:" + tour.getId() + ":" + tour.getTeamLeaderId()
@@ -591,8 +788,8 @@ public class CollectionTourService {
         notifyFarmersForTour(
                 tour,
                 NotificationType.COLLECTION_SCHEDULED,
-                "Collection Scheduled",
-                "A collection tour ('" + tour.getTitle() + "') has been scheduled for your orchard.",
+                "Collecte planifiée",
+                "Une tournée de collecte (« " + tour.getTitle() + " ») est planifiée pour votre verger.",
                 "COLLECTION_SCHEDULED"
         );
     }
@@ -601,8 +798,8 @@ public class CollectionTourService {
         notificationService.notifyUser(
                 tour.getTeamLeaderId(),
                 NotificationType.TOUR_CANCELLED,
-                "Collection Tour Cancelled",
-                "Tour '" + tour.getTitle() + "' has been cancelled.",
+                "Tournée annulée",
+                "La tournée « " + tour.getTitle() + " » est annulée.",
                 tour.getId(),
                 NotificationReferenceType.COLLECTION_TOUR,
                 "TOUR_CANCELLED:" + tour.getId() + ":" + tour.getTeamLeaderId()
@@ -610,8 +807,8 @@ public class CollectionTourService {
         notifyFarmersForTour(
                 tour,
                 NotificationType.TOUR_CANCELLED,
-                "Scheduled Collection Cancelled",
-                "Collection tour '" + tour.getTitle() + "' has been cancelled.",
+                "Collecte annulée",
+                "La tournée de collecte « " + tour.getTitle() + " » prévue pour votre verger est annulée.",
                 "TOUR_CANCELLED"
         );
     }

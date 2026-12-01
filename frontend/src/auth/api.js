@@ -44,6 +44,9 @@ async function send(path, { method = 'GET', body, auth = true } = {}) {
   return data
 }
 
+// Account steps before signing in (sign-up, email check, password reset): no token, no refresh
+export const publicPost = (path, body) => send(path, { method: 'POST', body, auth: false })
+
 export function login(email, password) {
   return send('/api/auth/login', { method: 'POST', body: { email, password }, auth: false })
 }

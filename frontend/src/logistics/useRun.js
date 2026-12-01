@@ -2,8 +2,8 @@ import { useRef, useState } from 'react'
 import { forget, revalidate } from '../planning/cache.js'
 import { logisticsError } from './save.js'
 
-// One action at a time. work answers when it is done, or throws
-export function useRun() {
+// One action at a time. work answers when it is done, or throws. explain: failure → French text
+export function useRun(explain = logisticsError) {
   const [state, setState] = useState({}) // { busy, error }
   const busyRef = useRef(false) // blocks a second click before React has redrawn
   async function run(work) {
@@ -14,7 +14,7 @@ export function useRun() {
     try {
       await work()
     } catch (failure) {
-      error = logisticsError(failure)
+      error = explain(failure)
     } finally {
       busyRef.current = false
       setState({ error })

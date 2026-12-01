@@ -1,4 +1,4 @@
-import { canLeadTours, canPlan } from '../auth/roles.js'
+import { canFarm, canLeadTours, canPlan } from '../auth/roles.js'
 
 export const NOTIFICATION_TYPES = {
   HARVEST_REQUEST_APPROVED: 'Demande acceptée',
@@ -12,6 +12,12 @@ export const NOTIFICATION_TYPES = {
   HARVEST_STARTED: 'Récolte démarrée',
   HARVEST_COMPLETED: 'Récolte terminée',
   HARVEST_SKIPPED: 'Arrêt ignoré',
+  STOP_STARTED: 'Récolte commencée',
+  STOP_COMPLETED: 'Récolte terminée',
+  STOP_SKIPPED: 'Arrêt ignoré',
+  STOP_QUANTITY_RECORDED: 'Quantité récoltée',
+  MILL_ARRIVED: 'Arrivée au pressoir',
+  MILL_DELIVERED: 'Déchargement au pressoir',
   FIELD_ALERT_CREATED: 'Nouvelle alerte terrain',
   FIELD_ALERT_UPDATED: 'Alerte terrain mise à jour',
 }
@@ -20,6 +26,14 @@ export function notificationTargetPath(notification, role) {
   const { referenceType, referenceId } = notification ?? {}
   if (!referenceId) return null
 
+  if (canFarm(role)) {
+    // A farmer has no tour page: a collection is followed through its request
+    if (referenceType === 'HARVEST_REQUEST') return `/agriculteur/demandes/${encodeURIComponent(referenceId)}`
+    if (referenceType === 'ORCHARD') return `/agriculteur/vergers/${encodeURIComponent(referenceId)}`
+    if (referenceType === 'COLLECTION_TOUR') return '/agriculteur/demandes'
+    if (referenceType === 'PROBLEM_REPORT') return '/agriculteur/signalements?onglet=problemes'
+    return null
+  }
   if (referenceType === 'COLLECTION_TOUR') {
     if (canPlan(role)) return `/tournees/${encodeURIComponent(referenceId)}`
     if (canLeadTours(role)) return `/chef-equipe/tournees/${encodeURIComponent(referenceId)}`

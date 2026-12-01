@@ -1,9 +1,14 @@
 package ISIMS.olive_connect.service;
 
 import ISIMS.olive_connect.dto.CollectionTourResponse;
+import ISIMS.olive_connect.dto.RecordDeliveryRequest;
 import ISIMS.olive_connect.dto.RecordHarvestQuantityRequest;
 import ISIMS.olive_connect.entity.CollectionTour;
 import ISIMS.olive_connect.entity.CollectionTourStatus;
+import ISIMS.olive_connect.entity.DropOffStatus;
+import ISIMS.olive_connect.entity.OilMillDropOff;
+import ISIMS.olive_connect.entity.NotificationReferenceType;
+import ISIMS.olive_connect.entity.NotificationType;
 import ISIMS.olive_connect.entity.HarvestRequest;
 import ISIMS.olive_connect.entity.HarvestRequestStatus;
 import ISIMS.olive_connect.entity.Orchard;
@@ -529,4 +534,269 @@ class TeamLeaderTourServiceTest {
         assertEquals(460.0, managerView.getStops().get(0).getActualQuantityKg());
         assertNotNull(managerView.getStops().get(0).getQuantityRecordedAt());
     }
+
+    // --- Route order and oil mills ---
+
+    // Two orchards then two mills, in route order
+    private static CollectionTour routeTour() {
+        CollectionTour t = tour("tour-1", LEADER_ID, CollectionTourStatus.IN_PROGRESS);
+        TourStop first = t.getStops().get(0);
+        TourStop second = new TourStop();
+        second.setId("stop-2");
+        second.setVisitOrder(2);
+        second.setHarvestRequestId("hr-2");
+        second.setOrchardId("orchard-2");
+        second.setOrchardName("Sfax South");
+        second.setStatus(TourStopStatus.PENDING);
+        t.setStops(new java.util.ArrayList<>(List.of(second, first))); // stored out of order: visitOrder decides
+        OilMillDropOff millA = new OilMillDropOff();
+        millA.setOilMillId("mill-a");
+        millA.setOilMillName("Huilerie A");
+        millA.setAllocatedQuantityKg(500);
+        OilMillDropOff millB = new OilMillDropOff();
+        millB.setOilMillId("mill-b");
+        millB.setOilMillName("Huilerie B");
+        millB.setAllocatedQuantityKg(300);
+        t.setDropOffs(new java.util.ArrayList<>(List.of(millA, millB)));
+        return t;
+    }
+
+    private CollectionTour givenRouteTour() {
+        CollectionTour t = routeTour();
+        when(userRepository.findByEmail(LEADER_EMAIL)).thenReturn(Optional.of(user(LEADER_ID, LEADER_EMAIL, "Ali Ben Salah", Role.TEAM_LEADER)));
+        when(tourRepository.findById("tour-1")).thenReturn(Optional.of(t));
+        return t;
+    }
+
+    private void savesNormally() {
+        when(tourRepository.save(any(CollectionTour.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(userRepository.findAllById(List.of(LEADER_ID))).thenReturn(List.of(user(LEADER_ID, LEADER_EMAIL, "Ali Ben Salah", Role.TEAM_LEADER)));
+    }
+
+    // Both orchards finished, 400 kg each: 800 kg harvested
+    private static void passOrchards(CollectionTour t) {
+        t.getStops().forEach(stop -> {
+            stop.setStatus(TourStopStatus.COMPLETED);
+            stop.setActualQuantityKg(400.0);
+        });
+    }
+
+    private static RecordDeliveryRequest delivery(Double kg) {
+        RecordDeliveryRequest request = new RecordDeliveryRequest();
+        request.setDeliveredQuantityKg(kg);
+        return request;
+    }
+
+    @Test
+    void startStop_beforeEarlierOrchardIsDone_isRefused() {
+        givenRouteTour();
+
+        IllegalStateException refused = assertThrows(IllegalStateException.class,
+                () -> service.startStopForTeamLeader("tour-1", "stop-2", LEADER_EMAIL));
+
+        assertTrue(refused.getMessage().contains("Sfax North"));
+        verify(tourRepository, never()).save(any());
+    }
+
+    @Test
+    void startStop_afterEarlierOrchardWasSkipped_isAllowed() {
+        CollectionTour t = givenRouteTour();
+        t.getStops().get(1).setStatus(TourStopStatus.SKIPPED); // stop-1
+        savesNormally();
+
+        CollectionTourResponse result = service.startStopForTeamLeader("tour-1", "stop-2", LEADER_EMAIL);
+
+        assertEquals(TourStopStatus.IN_PROGRESS, result.getStops().get(0).getStatus());
+    }
+
+    @Test
+    void skipStop_outOfOrder_isRefused() {
+        givenRouteTour();
+
+        assertThrows(IllegalStateException.class, () -> service.skipStopForTeamLeader("tour-1", "stop-2", LEADER_EMAIL));
+        verify(tourRepository, never()).save(any());
+    }
+
+    @Test
+    void arriveAtMill_whileAnOrchardIsNotDone_isRefused() {
+        givenRouteTour();
+
+        assertThrows(IllegalStateException.class, () -> service.arriveAtMillForTeamLeader("tour-1", 1, LEADER_EMAIL));
+        verify(tourRepository, never()).save(any());
+    }
+
+    @Test
+    void arriveAtSecondMill_beforeFirstIsUnloaded_isRefused() {
+        passOrchards(givenRouteTour());
+
+        IllegalStateException refused = assertThrows(IllegalStateException.class,
+                () -> service.arriveAtMillForTeamLeader("tour-1", 2, LEADER_EMAIL));
+
+        assertTrue(refused.getMessage().contains("Huilerie A"));
+    }
+
+    @Test
+    void arriveThenDeliver_savesRealTimesAndQuantity_andACorrectionKeepsTheFirstTime() {
+        CollectionTour t = givenRouteTour();
+        passOrchards(t);
+        savesNormally();
+
+        service.arriveAtMillForTeamLeader("tour-1", 1, LEADER_EMAIL);
+        OilMillDropOff mill = t.getDropOffs().get(0);
+        assertEquals(DropOffStatus.ARRIVED, mill.getStatus());
+        assertNotNull(mill.getArrivedAt());
+
+        service.recordDeliveryForTeamLeader("tour-1", 1, delivery(480.0), LEADER_EMAIL);
+        Instant unloadedAt = mill.getDeliveredAt();
+        assertEquals(DropOffStatus.DELIVERED, mill.getStatus());
+        assertEquals(480.0, mill.getDeliveredQuantityKg());
+        assertNotNull(unloadedAt);
+        assertEquals(500.0, mill.getAllocatedQuantityKg()); // the plan stays
+
+        service.recordDeliveryForTeamLeader("tour-1", 1, delivery(470.0), LEADER_EMAIL);
+        assertEquals(470.0, mill.getDeliveredQuantityKg());
+        assertEquals(unloadedAt, mill.getDeliveredAt());
+    }
+
+    @Test
+    void deliver_beforeArriving_isRefused() {
+        passOrchards(givenRouteTour());
+
+        assertThrows(IllegalStateException.class, () -> service.recordDeliveryForTeamLeader("tour-1", 1, delivery(100.0), LEADER_EMAIL));
+        verify(tourRepository, never()).save(any());
+    }
+
+    @Test
+    void deliver_negativeQuantity_isRefusedBeforeReadingTheTour() {
+        assertThrows(IllegalArgumentException.class, () -> service.recordDeliveryForTeamLeader("tour-1", 1, delivery(-1.0), LEADER_EMAIL));
+        verify(tourRepository, never()).findById(any());
+    }
+
+    @Test
+    void millPositionOutsideTheTour_isNotFound() {
+        passOrchards(givenRouteTour());
+
+        assertThrows(ResourceNotFoundException.class, () -> service.arriveAtMillForTeamLeader("tour-1", 3, LEADER_EMAIL));
+    }
+
+    @Test
+    void completeTour_whileAMillHasNoQuantity_isRefused() {
+        CollectionTour t = givenRouteTour();
+        passOrchards(t);
+        t.getDropOffs().get(0).setStatus(DropOffStatus.DELIVERED);
+
+        IllegalStateException refused = assertThrows(IllegalStateException.class,
+                () -> service.completeTourForTeamLeader("tour-1", LEADER_EMAIL));
+
+        assertTrue(refused.getMessage().contains("oil mill"));
+        verify(tourRepository, never()).save(any());
+    }
+
+    // --- Unloaded quantity never exceeds the harvest ---
+
+    @Test
+    void arriveAtMill_withAFinishedOrchardWithoutQuantity_isRefused() {
+        CollectionTour t = givenRouteTour();
+        passOrchards(t);
+        t.getStops().get(0).setActualQuantityKg(null); // stop-2, Sfax South
+
+        IllegalStateException refused = assertThrows(IllegalStateException.class,
+                () -> service.arriveAtMillForTeamLeader("tour-1", 1, LEADER_EMAIL));
+
+        assertTrue(refused.getMessage().contains("Sfax South"));
+    }
+
+    @Test
+    void deliver_moreThanHarvested_isRefusedWithWhatIsLeft() {
+        CollectionTour t = givenRouteTour();
+        passOrchards(t);
+        t.getDropOffs().get(0).setStatus(DropOffStatus.ARRIVED);
+
+        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
+                () -> service.recordDeliveryForTeamLeader("tour-1", 1, delivery(900.0), LEADER_EMAIL));
+
+        assertTrue(refused.getMessage().contains("800 kg harvested, 0 kg already unloaded, 800 kg left"));
+        verify(tourRepository, never()).save(any());
+    }
+
+    @Test
+    void deliver_countsTheOtherMills_andACorrectionReplacesTheMillsOwnFigure() {
+        CollectionTour t = givenRouteTour();
+        passOrchards(t);
+        savesNormally();
+        OilMillDropOff first = t.getDropOffs().get(0);
+        OilMillDropOff second = t.getDropOffs().get(1);
+        first.setStatus(DropOffStatus.DELIVERED);
+        first.setDeliveredQuantityKg(500.0);
+        second.setStatus(DropOffStatus.ARRIVED);
+
+        assertThrows(IllegalArgumentException.class, () -> service.recordDeliveryForTeamLeader("tour-1", 2, delivery(301.0), LEADER_EMAIL));
+        service.recordDeliveryForTeamLeader("tour-1", 2, delivery(300.0), LEADER_EMAIL);
+        assertEquals(300.0, second.getDeliveredQuantityKg());
+
+        service.recordDeliveryForTeamLeader("tour-1", 1, delivery(500.0), LEADER_EMAIL); // same figure again: not counted twice
+        assertEquals(500.0, first.getDeliveredQuantityKg());
+    }
+
+    @Test
+    void deliver_aSkippedOrchardGivesNothing() {
+        CollectionTour t = givenRouteTour();
+        passOrchards(t);
+        t.getStops().get(0).setStatus(TourStopStatus.SKIPPED); // its 400 kg don't count
+        t.getDropOffs().get(0).setStatus(DropOffStatus.ARRIVED);
+
+        assertThrows(IllegalArgumentException.class, () -> service.recordDeliveryForTeamLeader("tour-1", 1, delivery(401.0), LEADER_EMAIL));
+    }
+
+    @Test
+    void harvestedQuantity_cannotFallBelowWhatWasUnloaded() {
+        CollectionTour t = givenRouteTour();
+        passOrchards(t);
+        t.getDropOffs().get(0).setStatus(DropOffStatus.DELIVERED);
+        t.getDropOffs().get(0).setDeliveredQuantityKg(700.0);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> service.recordStopActualQuantityForTeamLeader("tour-1", "stop-1", quantityRequest(200.0), LEADER_EMAIL));
+        verify(tourRepository, never()).save(any());
+    }
+
+    // --- The Collection Manager follows every stop ---
+
+    @Test
+    void eachStopAndMillStep_notifiesTheTourCreatorInFrench() {
+        CollectionTour t = givenRouteTour();
+        t.setCreatedBy("manager@olive.tn");
+        t.getStops().get(1).setEstimatedArrival(Instant.parse("2026-11-28T07:30:00Z"));
+        savesNormally();
+
+        service.startStopForTeamLeader("tour-1", "stop-1", LEADER_EMAIL);
+        verify(notificationService).notifyUserByEmail(eq("manager@olive.tn"), eq(NotificationType.STOP_STARTED), eq("Récolte commencée"),
+                argThat(message -> message.startsWith("Tournée « Tour tour-1 » · Sfax North (arrêt 1/2) : récolte commencée à ")
+                        && message.endsWith("(prévue 08:30).")),
+                eq("tour-1"), eq(NotificationReferenceType.COLLECTION_TOUR), eq("STOP_STARTED:tour-1:stop-1"));
+
+        passOrchards(t);
+        service.arriveAtMillForTeamLeader("tour-1", 1, LEADER_EMAIL);
+        service.recordDeliveryForTeamLeader("tour-1", 1, delivery(480.0), LEADER_EMAIL);
+        verify(notificationService).notifyUserByEmail(eq("manager@olive.tn"), eq(NotificationType.MILL_ARRIVED), eq("Arrivée au pressoir"),
+                argThat(message -> message.contains("Huilerie A (pressoir 1/2) : arrivée à ")), eq("tour-1"), eq(NotificationReferenceType.COLLECTION_TOUR), eq("MILL_ARRIVED:tour-1:1"));
+        verify(notificationService).notifyUserByEmail(eq("manager@olive.tn"), eq(NotificationType.MILL_DELIVERED), eq("Déchargement au pressoir"),
+                argThat(message -> message.contains(": 480 kg déchargés à ") && message.endsWith("(prévus 500 kg).")),
+                eq("tour-1"), eq(NotificationReferenceType.COLLECTION_TOUR), eq("MILL_DELIVERED:tour-1:1:480"));
+    }
+
+    @Test
+    void startTour_notifiesTheCreatorInFrench() {
+        CollectionTour t = tour("tour-1", LEADER_ID, CollectionTourStatus.CONFIRMED);
+        t.setCreatedBy("manager@olive.tn");
+        when(userRepository.findByEmail(LEADER_EMAIL)).thenReturn(Optional.of(user(LEADER_ID, LEADER_EMAIL, "Ali Ben Salah", Role.TEAM_LEADER)));
+        when(tourRepository.findById("tour-1")).thenReturn(Optional.of(t));
+        savesNormally();
+
+        service.startTourForTeamLeader("tour-1", LEADER_EMAIL);
+
+        verify(notificationService).notifyUserByEmail(eq("manager@olive.tn"), eq(NotificationType.TOUR_STARTED), eq("Tournée démarrée"),
+                argThat(message -> message.startsWith("La tournée « Tour tour-1 » a démarré à ")), eq("tour-1"), eq(NotificationReferenceType.COLLECTION_TOUR), eq("TOUR_STARTED:tour-1"));
+    }
 }
+

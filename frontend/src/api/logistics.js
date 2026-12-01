@@ -19,3 +19,10 @@ export const getEquipmentStatus = (id) => request(`${path('equipment', id)}/avai
 export const getEquipmentTypes = () => request(`${BASE}/equipment/types`)
 export const createEquipmentType = (label) => request(`${BASE}/equipment/types`, { method: 'POST', body: { label } })
 export const getCalendar = (start, end) => request(`${BASE}/calendar?${new URLSearchParams({ start, end })}`)
+
+// Mills live under /api/oil-mills (reads are shared with the Collection Manager's planning)
+const millPath = (id) => `/api/oil-mills/${encodeURIComponent(id)}`
+export const createMill = (body) => request('/api/oil-mills', { method: 'POST', body })
+export const updateMill = (id, body) => request(millPath(id), { method: 'PUT', body })
+// Unlike workers and equipment, the backend takes `active` in the address
+export const setMillActive = (id, active) => request(`${millPath(id)}/status?active=${active}`, { method: 'PATCH' })

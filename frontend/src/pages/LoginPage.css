@@ -1,4 +1,4 @@
-/* Desktop layout only for now */
+/* Two halves on a computer, one column on a phone (farmers sign in from the field) */
 .login { --pad: clamp(56px, 8vw, 116px); --start: max(var(--pad), 50vw - 604px); min-height: 100vh; display: grid; grid-template-columns: 1fr 1fr; }
 /* Both halves share one top line, so heading and form stay level and nothing moves when a message appears */
 .login-intro, .login-work { --top: max(250px, 33vh); position: relative; padding: var(--top) var(--pad) 96px; }
@@ -37,3 +37,17 @@
 .login-message { display: flex; gap: 9px; margin-top: 12px; color: var(--danger); font-size: 14px; line-height: 20px; }
 .login-message.info { color: var(--soft); }
 .login-message svg { flex: none; width: 18px; height: 18px; margin-top: 1px; }
+
+.login-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; margin-top: 18px; color: var(--soft); font-size: 14px; }
+.login-links a { color: var(--olive); font-weight: 600; text-underline-offset: 3px; }
+
+@media (max-width: 760px) {
+  .login { grid-template-columns: minmax(0, 1fr); }
+  .login-intro, .login-work { --top: 0; padding: 24px 20px; }
+  .login-intro { padding-top: 80px; padding-bottom: 28px; }
+  .login .brand { top: 24px; left: 20px; }
+  .login h1 { font-size: 32px; }
+  .login-lead { margin-top: 10px; font-size: 15px; }
+  .login-foot { display: none; }
+  .login-work { padding-bottom: 48px; }
+}

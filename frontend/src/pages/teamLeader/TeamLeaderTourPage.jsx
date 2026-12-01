@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import {
+  arriveAtMill,
   completeAssignedTour,
   completeTourStop,
   getAssignedTour,
+  recordDelivery,
   recordStopQuantity,
   skipTourStop,
   startAssignedTour,
@@ -21,13 +23,19 @@ import {
   formatTime,
   TOUR_STATUSES,
 } from '../../planning/labels.js'
+import { deliveredTotal, leftToUnload, remainingRoute, stopsInOrder } from '../../planning/progress.js'
 import {
+  actionErrorText,
+  canArriveAtMill,
   canCompleteStop,
   canCompleteTour,
+  canRecordDelivery,
   canRecordStopQuantity,
   canSkipStop,
   canStartStop,
   canStartTour,
+  MILL_STATUSES,
+  millStatusOf,
   STOP_STATUSES,
   stopIdOf,
   stopStatusOf,
@@ -46,13 +54,14 @@ function Fact({ term, children }) {
 
 const formatTimestamp = (value) => (value ? `${formatInstant(value)}, ${formatTime(value)}` : null)
 
-function StopQuantityForm({ stop, busy, onSave }) {
-  const [value, setValue] = useState(() => (stop.actualQuantityKg != null ? String(stop.actualQuantityKg) : ''))
+// id: unique per form; label: read by screen readers; current: the kg already recorded, or null
+function QuantityForm({ id, label, current, max, busy, onSave }) {
+  const [value, setValue] = useState(() => (current != null ? String(current) : ''))
   const [validationError, setValidationError] = useState('')
 
   function handleSubmit(event) {
     event.preventDefault()
-    const check = validateActualQuantity(value)
+    const check = validateActualQuantity(value, max)
     if (!check.valid) {
       setValidationError(check.error)
       return
@@ -63,11 +72,9 @@ function StopQuantityForm({ stop, busy, onSave }) {
 
   return (
     <form className="tl-qty-form" onSubmit={handleSubmit} noValidate>
-      <label className="visually-hidden" htmlFor={`qty-${stopIdOf(stop)}`}>
-        Quantité récoltée (kg) pour {stop.orchardName}
-      </label>
+      <label className="visually-hidden" htmlFor={id}>{label}</label>
       <input
-        id={`qty-${stopIdOf(stop)}`}
+        id={id}
         type="number"
         min="0"
         step="any"
@@ -80,7 +87,7 @@ function StopQuantityForm({ stop, busy, onSave }) {
         }}
       />
       <button className="button-quiet" type="submit" disabled={busy}>
-        {stop.actualQuantityKg != null ? 'Mettre à jour' : 'Enregistrer'}
+        {current != null ? 'Mettre à jour' : 'Enregistrer'}
       </button>
       {validationError && <p className="urgent" role="alert">{validationError}</p>}
     </form>
@@ -130,7 +137,7 @@ export default function TeamLeaderTourPage() {
       setTour(updated)
       setActionState({ busy: false, error: '', notice: successMessage })
     } catch (failure) {
-      const message = failure.message || loadErrorMessage(failure.status)
+      const message = actionErrorText(failure.message) || loadErrorMessage(failure.status)
       setActionState({ busy: false, error: message, notice: '' })
     } finally {
       busyRef.current = false
@@ -140,7 +147,7 @@ export default function TeamLeaderTourPage() {
   const places = useMemo(() => {
     if (!tour) return null
     const located = ({ latitude, longitude }) => latitude != null && longitude != null
-    const line = tour.routeGeometry ?? []
+    const line = remainingRoute(tour) // the part already travelled is not drawn
     return {
       rows: tour.stops.map((stop) => ({
         id: stop.orchardId,
@@ -242,7 +249,7 @@ export default function TeamLeaderTourPage() {
             )}
           </div>
           {hasRemainingStops && (
-            <p className="muted">Terminez ou ignorez chaque arrêt avant de clôturer la tournée.</p>
+            <p className="muted">Les arrêts se font dans l’ordre. Terminez ou ignorez chaque verger, puis enregistrez la quantité déchargée à chaque pressoir avant de clôturer la tournée.</p>
           )}
         </div>
 
@@ -256,11 +263,12 @@ export default function TeamLeaderTourPage() {
             <Fact term="Trajet">{formatMinutes(tour.totalTravelDurationMinutes)}, {formatNumber(tour.totalDistanceKm)} km</Fact>
             <Fact term="Quantité estimée">{formatKg(tour.totalQuantityKg)}</Fact>
             <Fact term="Quantité récoltée">{tour.totalActualQuantityKg != null ? formatKg(tour.totalActualQuantityKg) : 'Non renseignée'}</Fact>
+            <Fact term="Déchargée aux pressoirs">{deliveredTotal(tour) != null ? formatKg(deliveredTotal(tour)) : 'Non renseignée'}</Fact>
           </dl>
 
           <h2>Arrêts ({tour.stops.length})</h2>
           <ol className="steps">
-            {tour.stops.map((stop) => {
+            {stopsInOrder(tour).map((stop) => {
               const sid = stopIdOf(stop)
               const status = stopStatusOf(stop)
               return (
@@ -325,9 +333,11 @@ export default function TeamLeaderTourPage() {
                   )}
 
                   {canRecordStopQuantity(tour, stop) && (
-                    <StopQuantityForm
+                    <QuantityForm
                       key={`${sid}-${stop.actualQuantityKg ?? 'none'}`}
-                      stop={stop}
+                      id={`qty-${sid}`}
+                      label={`Quantité récoltée (kg) pour ${stop.orchardName}`}
+                      current={stop.actualQuantityKg}
                       busy={actionState.busy}
                       onSave={(qty) => runAction(
                         () => recordStopQuantity(tour.id, sid, qty),
@@ -339,21 +349,67 @@ export default function TeamLeaderTourPage() {
               )
             })}
 
-            {tour.dropOffs.map((dropOff) => (
-              <li key={dropOff.oilMillId} className={dropOff.oilMillId === selectedId ? 'chosen' : undefined}>
-                <svg className="step-mill" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
-                  <rect x="1" y="1" width="22" height="22" rx="7.5" fill="var(--blue)" />
-                  <path d="M6.5 17v-6l3.2 2.2V11l3.2 2.2V8h4.6v9Z" fill="none" stroke="#fff" strokeWidth="1.6" strokeLinejoin="round" />
-                </svg>
-                <span className="stop-main">
-                  <span className="step-name">{dropOff.oilMillName}</span>
-                  <span className="muted">
-                    {dropOff.estimatedArrival ? `Arrivée à ${formatTime(dropOff.estimatedArrival)}, ` : ''}
-                    {formatKg(dropOff.allocatedQuantityKg)}
-                  </span>
-                </span>
-              </li>
-            ))}
+            {tour.dropOffs.map((dropOff, index) => {
+              const status = millStatusOf(dropOff)
+              const position = index + 1
+              return (
+                <li key={`${dropOff.oilMillId}-${position}`} className={`tl-stop-card ${dropOff.oilMillId === selectedId ? 'chosen' : ''}`}>
+                  <div className="tl-stop-head">
+                    <svg className="step-mill" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+                      <rect x="1" y="1" width="22" height="22" rx="7.5" fill="var(--blue)" />
+                      <path d="M6.5 17v-6l3.2 2.2V11l3.2 2.2V8h4.6v9Z" fill="none" stroke="#fff" strokeWidth="1.6" strokeLinejoin="round" />
+                    </svg>
+                    <div className="stop-main">
+                      <div className="tl-stop-title">
+                        <span className="step-name">{dropOff.oilMillName}</span>
+                        <span className={`tl-stop-badge mill-${status}`}>{MILL_STATUSES[status]}</span>
+                      </div>
+                      <span className="muted">
+                        {dropOff.estimatedArrival ? `Arrivée prévue à ${formatTime(dropOff.estimatedArrival)} · ` : ''}
+                        Prévue : {formatKg(dropOff.allocatedQuantityKg)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="tl-stop-meta">
+                    <span>Déchargée : <strong>{dropOff.deliveredQuantityKg != null ? formatKg(dropOff.deliveredQuantityKg) : 'Non renseignée'}</strong></span>
+                    {dropOff.arrivedAt && <span className="muted">Arrivée : {formatTimestamp(dropOff.arrivedAt)}</span>}
+                    {dropOff.deliveredAt && <span className="muted">Déchargement : {formatTimestamp(dropOff.deliveredAt)}</span>}
+                  </div>
+
+                  {canArriveAtMill(tour, index) && (
+                    <div className="tl-stop-actions">
+                      <button
+                        className="button"
+                        type="button"
+                        disabled={actionState.busy}
+                        onClick={() => runAction(() => arriveAtMill(tour.id, position), `Arrivée enregistrée à ${dropOff.oilMillName ?? 'ce pressoir'}.`)}
+                      >
+                        Arrivé au pressoir
+                      </button>
+                    </div>
+                  )}
+
+                  {canRecordDelivery(tour, dropOff) && (
+                    <p className="muted">Reste à décharger : <strong>{formatKg(leftToUnload(tour, dropOff))}</strong></p>
+                  )}
+                  {canRecordDelivery(tour, dropOff) && (
+                    <QuantityForm
+                      key={`mill-${position}-${dropOff.deliveredQuantityKg ?? 'none'}`}
+                      id={`delivered-${position}`}
+                      label={`Quantité déchargée (kg) à ${dropOff.oilMillName}`}
+                      current={dropOff.deliveredQuantityKg}
+                      max={leftToUnload(tour, dropOff)}
+                      busy={actionState.busy}
+                      onSave={(qty) => runAction(
+                        () => recordDelivery(tour.id, position, qty),
+                        `Quantité déchargée enregistrée à ${dropOff.oilMillName ?? 'ce pressoir'}.`,
+                      )}
+                    />
+                  )}
+                </li>
+              )
+            })}
           </ol>
 
           <h2>Ressources</h2>

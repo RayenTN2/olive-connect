@@ -5,6 +5,10 @@ export function Status({ status }) {
   return <span className={`tour-status ${status}`}>{STATUSES[status]}</span>
 }
 
+export function MillState({ active }) {
+  return <span className={`tour-status ${active ? 'AVAILABLE' : 'INACTIVE'}`}>{active ? 'Actif' : 'Désactivé'}</span>
+}
+
 export function Icon({ path }) {
   return <svg viewBox="0 0 20 20" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true"><path d={path} /></svg>
 }

@@ -19,3 +19,9 @@ export const skipTourStop = (tourId, stopId) => request(`${stopPath(tourId, stop
 
 export const recordStopQuantity = (tourId, stopId, actualQuantityKg) =>
   request(`${stopPath(tourId, stopId)}/quantity`, { method: 'PATCH', body: { actualQuantityKg } })
+
+// position: 1 for the first oil mill of the tour
+const millPath = (tourId, position) => `${tourPath(tourId)}/drop-offs/${position}`
+export const arriveAtMill = (tourId, position) => request(`${millPath(tourId, position)}/arrive`, { method: 'PATCH' })
+export const recordDelivery = (tourId, position, deliveredQuantityKg) =>
+  request(`${millPath(tourId, position)}/deliver`, { method: 'PATCH', body: { deliveredQuantityKg } })
