@@ -36,3 +36,7 @@ export function canManageResources(role) {
 export function canPlan(role) {
   return role === 'COLLECTION_MANAGER' || role === 'ADMIN'
 }
+
+export function canLeadTours(role) {
+  return role === 'TEAM_LEADER'
+}

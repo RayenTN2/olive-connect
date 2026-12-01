@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react'
 import { NavLink, useLocation } from 'react-router'
 import { useAuth } from '../auth/AuthContext.jsx'
-import { canManageResources, canPlan, roleLabel } from '../auth/roles.js'
+import { canLeadTours, canManageResources, canPlan, roleLabel } from '../auth/roles.js'
+import { useNotifications } from '../notifications/NotificationsContext.jsx'
 import { retryStale, staleIds, subscribe } from '../planning/cache.js'
 import { usePlanning } from '../planning/PlanningContext.jsx'
 import Brand from './Brand.jsx'
@@ -24,8 +25,12 @@ const LOGISTICS_PAGES = [
   { path: '/logistique/ouvriers', label: 'Ouvriers', icon: PLANNING_PAGES[5].icon },
   { path: '/logistique/equipements', label: 'Équipements', icon: 'M2.5 12.5h3m5 0h3V8h-3L9 3.5H4.5v9M13.5 8h2.5v2M4.5 16.8a2.4 2.4 0 1 0 0-4.8 2.4 2.4 0 0 0 0 4.8Zm10.5 0a3.4 3.4 0 1 0 0-6.8 3.4 3.4 0 0 0 0 6.8Z' },
 ]
+const TEAM_LEADER_PAGES = [
+  { path: '/chef-equipe/tournees', label: 'Mes tournées', icon: PLANNING_PAGES[3].icon },
+]
 // The administrator has both spaces
 const SWITCH_ICON = 'M3 7h13m-3-3 3 3-3 3M17 13H4m3-3-3 3 3 3'
+const BELL_ICON = 'M10 3a4.5 4.5 0 0 0-4.5 4.5c0 3.2-1.3 4.5-2 5.2h13c-.7-.7-2-2-2-5.2A4.5 4.5 0 0 0 10 3Zm-1.8 12a2 2 0 0 0 3.6 0'
 
 function StaleNotice() {
   const count = useSyncExternalStore(subscribe, () => staleIds().length)
@@ -35,20 +40,40 @@ function StaleNotice() {
 
 export default function AppShell({ children }) {
   const { user, logout } = useAuth()
+  const { unreadCount } = useNotifications()
   const tour = usePlanning()?.tour // no planning for the Logistics Manager
-  const both = canPlan(user.role) && canManageResources(user.role)
-  const inLogistics = useLocation().pathname.startsWith('/logistique') || !canPlan(user.role)
-  const pages = [...(inLogistics ? LOGISTICS_PAGES : PLANNING_PAGES), ...(both ? [inLogistics ? { path: '/tableau-de-bord', label: 'Espace collecte', icon: SWITCH_ICON } : { path: '/logistique/tableau-de-bord', label: 'Espace logistique', icon: SWITCH_ICON }] : [])]
+  const isTeamLeader = canLeadTours(user.role)
+  const isPlanner = canPlan(user.role)
+  const isLogistics = canManageResources(user.role)
+  const both = isPlanner && isLogistics
+  const inLogistics = useLocation().pathname.startsWith('/logistique') || (!isPlanner && !isTeamLeader && isLogistics)
+  const spacePages = isTeamLeader
+    ? TEAM_LEADER_PAGES
+    : inLogistics
+      ? LOGISTICS_PAGES
+      : isPlanner
+        ? PLANNING_PAGES
+        : []
+  const pages = [
+    ...spacePages,
+    ...(both ? [inLogistics ? { path: '/tableau-de-bord', label: 'Espace collecte', icon: SWITCH_ICON } : { path: '/logistique/tableau-de-bord', label: 'Espace logistique', icon: SWITCH_ICON }] : []),
+    { path: '/notifications', label: 'Notifications', icon: BELL_ICON, badge: unreadCount },
+  ]
   return (
     <div className="shell">
       <header className="menu">
         <Brand />
         <nav aria-label="Navigation principale">
-          {pages.map(({ path, label, icon }) => (
+          {pages.map(({ path, label, icon, badge }) => (
             <NavLink key={path} to={path}>
               <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true"><path d={icon} /></svg>
               <span>{label}</span>
               {path === '/planification' && tour && <span className="unsaved"><span className="visually-hidden">, tournée non enregistrée</span></span>}
+              {badge > 0 && (
+                <span className="notif-badge" aria-label={`${badge} non lues`}>
+                  {badge > 99 ? '99+' : badge}
+                </span>
+              )}
             </NavLink>
           ))}
         </nav>

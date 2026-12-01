@@ -2,6 +2,8 @@ package ISIMS.olive_connect.service;
 
 import ISIMS.olive_connect.dto.ProblemReportResponse;
 import ISIMS.olive_connect.dto.ReportProblemRequest;
+import ISIMS.olive_connect.entity.NotificationReferenceType;
+import ISIMS.olive_connect.entity.NotificationType;
 import ISIMS.olive_connect.entity.Orchard;
 import ISIMS.olive_connect.entity.ProblemReport;
 import ISIMS.olive_connect.entity.ProblemStatus;
@@ -26,13 +28,16 @@ public class ProblemReportService {
     private final ProblemReportRepository problemReportRepository;
     private final OrchardRepository orchardRepository;
     private final UserRepository userRepository;
+    private final NotificationService notificationService;
 
     public ProblemReportService(ProblemReportRepository problemReportRepository,
                                 OrchardRepository orchardRepository,
-                                UserRepository userRepository) {
+                                UserRepository userRepository,
+                                NotificationService notificationService) {
         this.problemReportRepository = problemReportRepository;
         this.orchardRepository = orchardRepository;
         this.userRepository = userRepository;
+        this.notificationService = notificationService;
     }
 
     public ProblemReportResponse reportProblem(ReportProblemRequest request, String farmerEmail) {
@@ -55,6 +60,15 @@ public class ProblemReportService {
         report.setReportedAt(Instant.now());
 
         ProblemReport savedReport = problemReportRepository.save(report);
+        notificationService.notifyActiveUsersByRole(
+                Role.COLLECTION_MANAGER,
+                NotificationType.FIELD_ALERT_CREATED,
+                "New Field Alert Reported",
+                "A " + savedReport.getProblemType() + " problem was reported for orchard " + orchard.getName() + ".",
+                savedReport.getId(),
+                NotificationReferenceType.PROBLEM_REPORT,
+                "FIELD_ALERT_CREATED:" + savedReport.getId()
+        );
         return ProblemReportResponse.fromEntity(savedReport, orchard);
     }
 
@@ -114,6 +128,16 @@ public class ProblemReportService {
         report.setStatus(newStatus);
         ProblemReport updatedReport = problemReportRepository.save(report);
         Orchard orchard = orchardRepository.findById(updatedReport.getOrchardId()).orElse(null);
+        String orchardLabel = orchard != null && orchard.getName() != null ? orchard.getName() : "your orchard";
+        notificationService.notifyUser(
+                updatedReport.getFarmerId(),
+                NotificationType.FIELD_ALERT_UPDATED,
+                "Field Alert Status Updated",
+                "Your problem report for " + orchardLabel + " is now " + newStatus + ".",
+                updatedReport.getId(),
+                NotificationReferenceType.PROBLEM_REPORT,
+                "FIELD_ALERT_STATUS:" + updatedReport.getId() + ":" + newStatus
+        );
         return ProblemReportResponse.fromEntity(updatedReport, orchard);
     }
 

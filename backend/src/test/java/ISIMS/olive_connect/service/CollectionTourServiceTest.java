@@ -71,6 +71,7 @@ class CollectionTourServiceTest {
     @Mock private TourScheduleCalculationService scheduleCalculationService;
     @Mock private WorkerRepository workerRepository;
     @Mock private EquipmentRepository equipmentRepository;
+    @Mock private NotificationService notificationService;
 
     @InjectMocks
     private CollectionTourService service;

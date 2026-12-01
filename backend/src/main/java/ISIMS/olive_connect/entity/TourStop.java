@@ -4,10 +4,17 @@ import java.time.Instant;
 
 public class TourStop {
 
+    private String id;
     private int visitOrder;
     private String harvestRequestId;
     private String orchardId;
     private double estimatedQuantityKg;
+    private Double actualQuantityKg;
+    private Instant quantityRecordedAt;
+    private TourStopStatus status = TourStopStatus.PENDING;
+    private Instant startedAt;
+    private Instant completedAt;
+    private Instant skippedAt;
 
     // Populated/recalculated by routing & time estimation (Task 4)
     private Instant estimatedArrival;
@@ -54,4 +61,25 @@ public class TourStop {
 
     public double getTravelDistanceKmFromPrevious() { return travelDistanceKmFromPrevious; }
     public void setTravelDistanceKmFromPrevious(double travelDistanceKmFromPrevious) { this.travelDistanceKmFromPrevious = travelDistanceKmFromPrevious; }
+
+    public String getId() { return id; }
+    public void setId(String id) { this.id = id; }
+
+    public TourStopStatus getStatus() { return status != null ? status : TourStopStatus.PENDING; }
+    public void setStatus(TourStopStatus status) { this.status = status; }
+
+    public Instant getStartedAt() { return startedAt; }
+    public void setStartedAt(Instant startedAt) { this.startedAt = startedAt; }
+
+    public Instant getCompletedAt() { return completedAt; }
+    public void setCompletedAt(Instant completedAt) { this.completedAt = completedAt; }
+
+    public Instant getSkippedAt() { return skippedAt; }
+    public void setSkippedAt(Instant skippedAt) { this.skippedAt = skippedAt; }
+
+    public Double getActualQuantityKg() { return actualQuantityKg; }
+    public void setActualQuantityKg(Double actualQuantityKg) { this.actualQuantityKg = actualQuantityKg; }
+
+    public Instant getQuantityRecordedAt() { return quantityRecordedAt; }
+    public void setQuantityRecordedAt(Instant quantityRecordedAt) { this.quantityRecordedAt = quantityRecordedAt; }
 }
