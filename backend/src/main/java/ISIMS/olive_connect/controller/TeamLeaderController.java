@@ -45,6 +45,7 @@ public class TeamLeaderController {
     }
 
     @PatchMapping("/tours/{tourId}/start")
+    @PreAuthorize("hasRole('TEAM_LEADER')")
     public ResponseEntity<CollectionTourResponse> startTour(
             @PathVariable String tourId,
             Authentication authentication) {
@@ -52,6 +53,7 @@ public class TeamLeaderController {
     }
 
     @PatchMapping("/tours/{tourId}/stops/{stopId}/start")
+    @PreAuthorize("hasRole('TEAM_LEADER')")
     public ResponseEntity<CollectionTourResponse> startStop(
             @PathVariable String tourId,
             @PathVariable String stopId,
@@ -60,6 +62,7 @@ public class TeamLeaderController {
     }
 
     @PatchMapping("/tours/{tourId}/stops/{stopId}/complete")
+    @PreAuthorize("hasRole('TEAM_LEADER')")
     public ResponseEntity<CollectionTourResponse> completeStop(
             @PathVariable String tourId,
             @PathVariable String stopId,
@@ -68,6 +71,7 @@ public class TeamLeaderController {
     }
 
     @PatchMapping("/tours/{tourId}/stops/{stopId}/skip")
+    @PreAuthorize("hasRole('TEAM_LEADER')")
     public ResponseEntity<CollectionTourResponse> skipStop(
             @PathVariable String tourId,
             @PathVariable String stopId,
@@ -76,6 +80,7 @@ public class TeamLeaderController {
     }
 
     @PatchMapping("/tours/{tourId}/complete")
+    @PreAuthorize("hasRole('TEAM_LEADER')")
     public ResponseEntity<CollectionTourResponse> completeTour(
             @PathVariable String tourId,
             Authentication authentication) {
@@ -84,6 +89,7 @@ public class TeamLeaderController {
 
     // position: 1 for the first oil mill of the tour
     @PatchMapping("/tours/{tourId}/drop-offs/{position}/arrive")
+    @PreAuthorize("hasRole('TEAM_LEADER')")
     public ResponseEntity<CollectionTourResponse> arriveAtMill(
             @PathVariable String tourId,
             @PathVariable int position,
@@ -92,6 +98,7 @@ public class TeamLeaderController {
     }
 
     @PatchMapping("/tours/{tourId}/drop-offs/{position}/deliver")
+    @PreAuthorize("hasRole('TEAM_LEADER')")
     public ResponseEntity<CollectionTourResponse> recordDelivery(
             @PathVariable String tourId,
             @PathVariable int position,
@@ -101,6 +108,7 @@ public class TeamLeaderController {
     }
 
     @PatchMapping("/tours/{tourId}/stops/{stopId}/quantity")
+    @PreAuthorize("hasRole('TEAM_LEADER')")
     public ResponseEntity<CollectionTourResponse> recordStopActualQuantity(
             @PathVariable String tourId,
             @PathVariable String stopId,

@@ -1,4 +1,4 @@
-import { bookedByMill } from './tour.js'
+import { bookedByMill, millLimitKg } from './tour.js'
 import { tunisDay } from './tours.js'
 
 // Days are plain dates (2026-11-25), so adding never meets a time zone
@@ -23,13 +23,14 @@ export function coming(tours, today) {
   }
 }
 
-// level: ok below 80 %, high from 80 %, full at 100 %, over beyond
-export function millLoads(mills, tours, day) {
-  const booked = bookedByMill(tours, day)
+// level: ok below 80 %, high from 80 %, full at 100 %, over beyond. limit: what the mill takes that day
+export function millLoads(mills, tours, day, limits = {}) {
+  const booked = bookedByMill(tours, day, limits)
   return mills.map((mill) => {
     const kg = booked[mill.id] ?? 0
-    const share = mill.dailyCapacityKg > 0 ? kg / mill.dailyCapacityKg : kg > 0 ? Infinity : 0
+    const limit = millLimitKg(mill, booked)
+    const share = limit > 0 ? kg / limit : kg > 0 ? Infinity : 0
     const level = share > 1 ? 'over' : share === 1 ? 'full' : share >= 0.8 ? 'high' : 'ok'
-    return { mill, kg, share, level }
+    return { mill, kg, limit, share, level }
   }).sort((a, b) => b.share - a.share || a.mill.name.localeCompare(b.mill.name, 'fr'))
 }

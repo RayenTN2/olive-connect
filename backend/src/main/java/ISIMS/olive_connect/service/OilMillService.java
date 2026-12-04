@@ -4,10 +4,13 @@ import ISIMS.olive_connect.dto.OilMillRequest;
 import ISIMS.olive_connect.dto.OilMillResponse;
 import ISIMS.olive_connect.entity.OilMill;
 import ISIMS.olive_connect.exception.ResourceNotFoundException;
+import ISIMS.olive_connect.entity.MillCapacity;
+import ISIMS.olive_connect.repository.MillCapacityRepository;
 import ISIMS.olive_connect.repository.OilMillRepository;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -18,9 +21,23 @@ import java.util.stream.Collectors;
 public class OilMillService {
 
     private final OilMillRepository oilMillRepository;
+    private final MillCapacityRepository millCapacityRepository;
 
-    public OilMillService(OilMillRepository oilMillRepository) {
+    public OilMillService(OilMillRepository oilMillRepository, MillCapacityRepository millCapacityRepository) {
         this.oilMillRepository = oilMillRepository;
+        this.millCapacityRepository = millCapacityRepository;
+    }
+
+    // Every mill that set a figure for that day
+    public Map<String, Double> availableOn(LocalDate day) {
+        return millCapacityRepository.findByDay(day.toString()).stream()
+                .collect(Collectors.toMap(MillCapacity::getOilMillId, MillCapacity::getAvailableKg));
+    }
+
+    // What each mill said it can take that day; a mill missing here falls back to its maximum
+    public Map<String, Double> availableOn(Collection<String> millIds, LocalDate day) {
+        return millCapacityRepository.findByOilMillIdInAndDay(millIds, day.toString()).stream()
+                .collect(Collectors.toMap(MillCapacity::getOilMillId, MillCapacity::getAvailableKg));
     }
 
     public OilMillResponse createOilMill(OilMillRequest request) {

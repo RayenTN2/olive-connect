@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
-import { NavLink, useLocation } from 'react-router'
+import { NavLink } from 'react-router'
 import { useAuth } from '../auth/AuthContext.jsx'
-import { canFarm, canLeadTours, canManageResources, canPlan, roleLabel } from '../auth/roles.js'
+import { canFarm, roleLabel } from '../auth/roles.js'
 import { useNotifications } from '../notifications/NotificationsContext.jsx'
 import { retryStale, staleIds, subscribe } from '../planning/cache.js'
 import { usePlanning } from '../planning/PlanningContext.jsx'
@@ -35,8 +35,16 @@ const FARMER_PAGES = [
   { path: '/agriculteur/demandes', label: 'Demandes', icon: PLANNING_PAGES[2].icon },
   { path: '/agriculteur/signalements', label: 'Signalements', icon: PLANNING_PAGES[4].icon },
 ]
-// The administrator has both spaces
-const SWITCH_ICON = 'M3 7h13m-3-3 3 3-3 3M17 13H4m3-3-3 3 3 3'
+const PRESSROOM_PAGES = [
+  { path: '/pressoir', label: 'Accueil', icon: 'M3 9.5 10 3.5l7 6V17h-4.5v-5h-5v5H3Z', end: true },
+  { path: '/pressoir/livraisons', label: 'Livraisons', icon: PLANNING_PAGES[3].icon },
+  { path: '/pressoir/capacite', label: 'Capacité', icon: 'M3 17V8l4.5 3V8l4.5 3V4h5v13Zm3.5-3.5h1m3.5 0h1' },
+]
+const ADMIN_PAGES = [
+  { path: '/admin', label: 'Tableau de bord', icon: DASHBOARD, end: true },
+  { path: '/admin/comptes', label: 'Comptes', icon: PLANNING_PAGES[5].icon },
+  { path: '/admin/inscriptions', label: 'Inscriptions', icon: 'M10 9.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-6 7.5c0-3.3 2.4-5.5 6-5.5M13 14.5l2 2 3.5-4' },
+]
 const BELL_ICON = 'M10 3a4.5 4.5 0 0 0-4.5 4.5c0 3.2-1.3 4.5-2 5.2h13c-.7-.7-2-2-2-5.2A4.5 4.5 0 0 0 10 3Zm-1.8 12a2 2 0 0 0 3.6 0'
 
 function StaleNotice() {
@@ -50,23 +58,10 @@ export default function AppShell({ children }) {
   const { unreadCount } = useNotifications()
   const tour = usePlanning()?.tour // no planning for the Logistics Manager
   const isFarmer = canFarm(user.role)
-  const isTeamLeader = canLeadTours(user.role)
-  const isPlanner = canPlan(user.role)
-  const isLogistics = canManageResources(user.role)
-  const both = isPlanner && isLogistics
-  const inLogistics = useLocation().pathname.startsWith('/logistique') || (!isPlanner && !isTeamLeader && isLogistics)
-  const spacePages = isFarmer
-    ? FARMER_PAGES
-    : isTeamLeader
-    ? TEAM_LEADER_PAGES
-    : inLogistics
-      ? LOGISTICS_PAGES
-      : isPlanner
-        ? PLANNING_PAGES
-        : []
+  // One role, one space
+  const SPACES = { FARMER: FARMER_PAGES, MILL_MANAGER: PRESSROOM_PAGES, TEAM_LEADER: TEAM_LEADER_PAGES, LOGISTICS_MANAGER: LOGISTICS_PAGES, COLLECTION_MANAGER: PLANNING_PAGES, ADMIN: ADMIN_PAGES }
   const pages = [
-    ...spacePages,
-    ...(both ? [inLogistics ? { path: '/tableau-de-bord', label: 'Espace collecte', icon: SWITCH_ICON } : { path: '/logistique/tableau-de-bord', label: 'Espace logistique', icon: SWITCH_ICON }] : []),
+    ...(SPACES[user.role] ?? []),
     { path: '/notifications', label: 'Notifications', icon: BELL_ICON, badge: unreadCount },
   ]
   return (

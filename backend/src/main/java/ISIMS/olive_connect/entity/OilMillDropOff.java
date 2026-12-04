@@ -19,6 +19,30 @@ public class OilMillDropOff {
     private Double deliveredQuantityKg;
     private Instant deliveredAt;
 
+    // Filled by the mill manager (stories #49, #53): what the mill weighed, next to what the team leader declared
+    private ReceptionStatus receptionStatus;
+    private Double receivedQuantityKg;
+    private DeliveryQuality quality;
+    private String qualityNote;
+    private Instant receivedAt;
+    private String receivedBy; // user id
+    private String rejectionReason;
+
+    public ReceptionStatus getReceptionStatus() { return receptionStatus; }
+    public void setReceptionStatus(ReceptionStatus receptionStatus) { this.receptionStatus = receptionStatus; }
+    public Double getReceivedQuantityKg() { return receivedQuantityKg; }
+    public void setReceivedQuantityKg(Double receivedQuantityKg) { this.receivedQuantityKg = receivedQuantityKg; }
+    public DeliveryQuality getQuality() { return quality; }
+    public void setQuality(DeliveryQuality quality) { this.quality = quality; }
+    public String getQualityNote() { return qualityNote; }
+    public void setQualityNote(String qualityNote) { this.qualityNote = qualityNote; }
+    public Instant getReceivedAt() { return receivedAt; }
+    public void setReceivedAt(Instant receivedAt) { this.receivedAt = receivedAt; }
+    public String getReceivedBy() { return receivedBy; }
+    public void setReceivedBy(String receivedBy) { this.receivedBy = receivedBy; }
+    public String getRejectionReason() { return rejectionReason; }
+    public void setRejectionReason(String rejectionReason) { this.rejectionReason = rejectionReason; }
+
     // Saved before mills had a status: not reached
     public DropOffStatus getStatus() { return status != null ? status : DropOffStatus.PENDING; }
     public void setStatus(DropOffStatus status) { this.status = status; }

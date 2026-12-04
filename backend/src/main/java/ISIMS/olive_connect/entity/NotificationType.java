@@ -19,6 +19,10 @@ public enum NotificationType {
     STOP_QUANTITY_RECORDED,
     MILL_ARRIVED,
     MILL_DELIVERED,
+    // From the mill manager
+    MILL_RECEIVED,
+    MILL_REJECTED,
+    MILL_CAPACITY_LOWERED,
     FIELD_ALERT_CREATED,
     FIELD_ALERT_UPDATED
 }

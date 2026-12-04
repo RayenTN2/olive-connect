@@ -167,7 +167,7 @@ export function RequestWindow({ orchards, requests, orchardId = '', onSaved, onC
         <Field label={values.requestType === 'PLANNED' ? 'Date souhaitée' : 'Date souhaitée (facultative)'} error={errors.preferredDate}>
           {(props) => <input {...props} type="date" min={today} value={values.preferredDate} onChange={(event) => set({ preferredDate: event.target.value })} />}
         </Field>
-        <Field label="Quantité estimée, kg (facultative)" error={errors.quantity}>
+        <Field label="Quantité estimée, kg" hint="Elle sert à prévoir les ouvriers, les bennes et le pressoir" error={errors.quantity}>
           {(props) => <input {...props} type="text" inputMode="decimal" autoComplete="off" placeholder="800" value={values.quantity} onChange={(event) => set({ quantity: event.target.value })} />}
         </Field>
       </div>

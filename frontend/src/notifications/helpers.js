@@ -18,6 +18,9 @@ export const NOTIFICATION_TYPES = {
   STOP_QUANTITY_RECORDED: 'Quantité récoltée',
   MILL_ARRIVED: 'Arrivée au pressoir',
   MILL_DELIVERED: 'Déchargement au pressoir',
+  MILL_RECEIVED: 'Livraison réceptionnée',
+  MILL_REJECTED: 'Livraison refusée',
+  MILL_CAPACITY_LOWERED: 'Capacité du pressoir réduite',
   FIELD_ALERT_CREATED: 'Nouvelle alerte terrain',
   FIELD_ALERT_UPDATED: 'Alerte terrain mise à jour',
 }
@@ -42,6 +45,7 @@ export function notificationTargetPath(notification, role) {
   if (referenceType === 'HARVEST_REQUEST' && canPlan(role)) {
     return `/demandes/${encodeURIComponent(referenceId)}`
   }
+  if (referenceType === 'OIL_MILL' && canPlan(role)) return `/pressoirs/${encodeURIComponent(referenceId)}`
   if (referenceType === 'PROBLEM_REPORT' && canPlan(role)) {
     return `/signalements/${encodeURIComponent(referenceId)}`
   }

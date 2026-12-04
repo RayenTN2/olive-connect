@@ -9,7 +9,7 @@ import { DESCENDING_FIRST, millStatus, readMillFilters, searchMills, sortMills }
 import { bookedByMill, millLeftKg } from '../planning/tour.js'
 import { countByStatus, tunisDay } from '../planning/tours.js'
 import { nextSort, useAddress } from '../planning/useAddress.js'
-import { loadMills, loadTours } from '../planning/loaders.js'
+import { loadMillLimits, loadMills, loadTours } from '../planning/loaders.js'
 import { useLoad, useReady } from '../planning/useLoad.js'
 import './PlanningPage.css' // shared pieces: notices, loading
 import './ToursPage.css'
@@ -24,14 +24,15 @@ export default function MillsPage() {
   const navigate = useNavigate()
   const [today] = useState(() => tunisDay(Date.now()))
   const filters = readMillFilters(params, today)
-  const booked = useMemo(() => tours.data && bookedByMill(tours.data, filters.jour), [tours.data, filters.jour])
+  const limits = useLoad(filters.jour, loadMillLimits)
+  const booked = useMemo(() => tours.data && limits.data && bookedByMill(tours.data, filters.jour, limits.data), [tours.data, filters.jour, limits.data])
 
   const found = mills.data && searchMills(mills.data, filters)
   const shown = found && sortMills(found.filter((mill) => !filters.statut || millStatus(mill) === filters.statut), filters, booked)
   const route = useMemo(() => ({
     line: [], points: (mills.data ?? []).filter(({ latitude, longitude }) => latitude != null && longitude != null).map(({ latitude, longitude }) => [latitude, longitude]),
   }), [mills.data])
-  const left = (mill) => (!mill.active ? 'Inactif' : booked ? formatKg(millLeftKg(mill, booked)) : tours.error ? 'Non vérifiée' : '…')
+  const left = (mill) => (!mill.active ? 'Inactif' : booked ? formatKg(millLeftKg(mill, booked)) : tours.error || limits.error ? 'Non vérifiée' : '…')
 
   if (!ready) return <main className="page"><PageLoading /></main>
   return (

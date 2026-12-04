@@ -4,5 +4,6 @@ public enum NotificationReferenceType {
     HARVEST_REQUEST,
     COLLECTION_TOUR,
     PROBLEM_REPORT,
-    ORCHARD
+    ORCHARD,
+    OIL_MILL
 }

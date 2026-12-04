@@ -5,6 +5,8 @@ import ISIMS.olive_connect.dto.UserSummaryResponse;
 import ISIMS.olive_connect.entity.AccountStatus;
 import ISIMS.olive_connect.entity.Role;
 import ISIMS.olive_connect.entity.User;
+import ISIMS.olive_connect.exception.ResourceNotFoundException;
+import ISIMS.olive_connect.repository.OilMillRepository;
 import ISIMS.olive_connect.repository.UserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -18,10 +20,13 @@ public class AdminUserService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final RefreshTokenService refreshTokenService;
+    private final OilMillRepository oilMillRepository;
 
     public AdminUserService(UserRepository userRepository,
                             PasswordEncoder passwordEncoder,
-                            RefreshTokenService refreshTokenService) {
+                            RefreshTokenService refreshTokenService,
+                            OilMillRepository oilMillRepository) {
+        this.oilMillRepository = oilMillRepository;
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.refreshTokenService = refreshTokenService;
@@ -92,6 +97,7 @@ public class AdminUserService {
         staff.setPhone(request.getPhone());
         staff.setCin(request.getCin());
         staff.setRole(request.getRole());
+        staff.setOilMillId(millOf(request.getRole(), request.getOilMillId()));
         staff.setEmailVerified(true);
         staff.setStatus(AccountStatus.ACTIVE);
         staff.setCreatedAt(now);
@@ -121,7 +127,19 @@ public class AdminUserService {
     }
 
     // 6. Update a user's Role (US-05)
-    public UserSummaryResponse updateUserRole(String userId, Role newRole, String currentAdminEmail) {
+    // A mill manager works at one existing mill; any other role has none
+    private String millOf(Role role, String oilMillId) {
+        if (role != Role.MILL_MANAGER) return null;
+        if (oilMillId == null || oilMillId.isBlank()) {
+            throw new IllegalArgumentException("A mill manager must be linked to an oil mill.");
+        }
+        if (!oilMillRepository.existsById(oilMillId)) {
+            throw new ResourceNotFoundException("Oil mill not found with id: " + oilMillId);
+        }
+        return oilMillId;
+    }
+
+    public UserSummaryResponse updateUserRole(String userId, Role newRole, String oilMillId, String currentAdminEmail) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found with id: " + userId));
 
@@ -130,6 +148,7 @@ public class AdminUserService {
         }
 
         user.setRole(newRole);
+        user.setOilMillId(millOf(newRole, oilMillId));
         user.setUpdatedAt(Instant.now());
         User updatedUser = userRepository.save(user);
 

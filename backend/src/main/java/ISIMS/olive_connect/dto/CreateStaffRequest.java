@@ -30,6 +30,11 @@ public class CreateStaffRequest {
     @NotNull(message = "Role is required")
     private Role role;
 
+    // The mill a MILL_MANAGER works at; ignored for other roles
+    private String oilMillId;
+    public String getOilMillId() { return oilMillId; }
+    public void setOilMillId(String oilMillId) { this.oilMillId = oilMillId; }
+
     // Getters and Setters
     public String getFullName() { return fullName; }
     public void setFullName(String fullName) { this.fullName = fullName; }

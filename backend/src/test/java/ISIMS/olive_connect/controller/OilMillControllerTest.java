@@ -6,6 +6,7 @@ import ISIMS.olive_connect.repository.UserRepository;
 import ISIMS.olive_connect.security.AuthEntryPointJwt;
 import ISIMS.olive_connect.security.JwtUtils;
 import ISIMS.olive_connect.security.SecurityConfig;
+import ISIMS.olive_connect.service.MillManagerService;
 import ISIMS.olive_connect.service.OilMillService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,6 +37,9 @@ class OilMillControllerTest {
 
     @MockitoBean
     private OilMillService oilMillService;
+
+    @MockitoBean
+    private MillManagerService millManagerService;
 
     // Required by SecurityConfig
     @MockitoBean
@@ -94,9 +98,19 @@ class OilMillControllerTest {
 
     @Test
     @WithMockUser(roles = "ADMIN")
-    void admin_canChangeMills() throws Exception {
-        when(oilMillService.createOilMill(any())).thenReturn(mill(true));
-        mockMvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON).content(VALID_BODY)).andExpect(status().isCreated());
+    void admin_readsMillsButCannotChangeThem() throws Exception {
+        when(oilMillService.getOilMills(null)).thenReturn(List.of(mill(true)));
+        mockMvc.perform(get(URL)).andExpect(status().isOk());
+        mockMvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON).content(VALID_BODY)).andExpect(status().isForbidden());
+        verify(oilMillService, never()).createOilMill(any());
+    }
+
+    @Test
+    @WithMockUser(roles = "COLLECTION_MANAGER")
+    void capacityOfADay_isOneAnswerForEveryMill() throws Exception {
+        when(oilMillService.availableOn(java.time.LocalDate.parse("2026-12-04"))).thenReturn(java.util.Map.of("m1", 1500.0));
+        mockMvc.perform(get(URL + "/capacity").param("day", "2026-12-04"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.m1").value(1500.0));
     }
 
     @Test
@@ -115,4 +129,24 @@ class OilMillControllerTest {
         when(oilMillService.getOilMillById("nope")).thenThrow(new ResourceNotFoundException("Oil mill not found with id: nope"));
         mockMvc.perform(get(URL + "/nope")).andExpect(status().isNotFound());
     }
+
+    // Gap S1: a valid token no longer outlives a suspension
+    @Test
+    void tokenOfASuspendedAccount_isRefusedAtOnce() throws Exception {
+        ISIMS.olive_connect.entity.User user = new ISIMS.olive_connect.entity.User();
+        user.setEmail("chef@olive.tn");
+        user.setRole(ISIMS.olive_connect.entity.Role.COLLECTION_MANAGER);
+        user.setEmailVerified(true);
+        user.setStatus(ISIMS.olive_connect.entity.AccountStatus.ACTIVE);
+        when(jwtUtils.validateJwtToken("t")).thenReturn(true);
+        when(jwtUtils.getUserNameFromJwtToken("t")).thenReturn("chef@olive.tn");
+        when(userRepository.findByEmail("chef@olive.tn")).thenReturn(java.util.Optional.of(user));
+        when(oilMillService.getOilMills(null)).thenReturn(List.of());
+
+        mockMvc.perform(get(URL).header("Authorization", "Bearer t")).andExpect(status().isOk());
+
+        user.setStatus(ISIMS.olive_connect.entity.AccountStatus.SUSPENDED);
+        mockMvc.perform(get(URL).header("Authorization", "Bearer t")).andExpect(status().isUnauthorized());
+    }
 }
+

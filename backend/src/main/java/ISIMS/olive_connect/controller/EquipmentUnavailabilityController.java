@@ -29,6 +29,7 @@ public class EquipmentUnavailabilityController {
 
     // US-25: Mark equipment as under maintenance or unavailable for a period
     @PostMapping("/{equipmentId}/unavailabilities")
+    @PreAuthorize("hasRole('LOGISTICS_MANAGER')")
     public ResponseEntity<EquipmentUnavailabilityResponse> addUnavailability(
             @PathVariable String equipmentId,
             @Valid @RequestBody EquipmentUnavailabilityRequest request) {
@@ -44,6 +45,7 @@ public class EquipmentUnavailabilityController {
 
     // US-25: Edit a period
     @PutMapping("/{equipmentId}/unavailabilities/{unavailabilityId}")
+    @PreAuthorize("hasRole('LOGISTICS_MANAGER')")
     public ResponseEntity<EquipmentUnavailabilityResponse> updateUnavailability(
             @PathVariable String equipmentId,
             @PathVariable String unavailabilityId,
@@ -53,6 +55,7 @@ public class EquipmentUnavailabilityController {
 
     // US-25: Delete a period (equipment becomes available again)
     @DeleteMapping("/{equipmentId}/unavailabilities/{unavailabilityId}")
+    @PreAuthorize("hasRole('LOGISTICS_MANAGER')")
     public ResponseEntity<Void> deleteUnavailability(
             @PathVariable String equipmentId,
             @PathVariable String unavailabilityId) {

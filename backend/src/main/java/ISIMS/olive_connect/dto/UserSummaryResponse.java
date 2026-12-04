@@ -19,6 +19,9 @@ public class UserSummaryResponse {
     private String rejectionReason;
     private Instant createdAt;
     private Instant updatedAt;
+    private String oilMillId;
+    public String getOilMillId() { return oilMillId; }
+    public void setOilMillId(String oilMillId) { this.oilMillId = oilMillId; }
 
     public static UserSummaryResponse fromEntity(User user) {
         UserSummaryResponse dto = new UserSummaryResponse();
@@ -28,6 +31,7 @@ public class UserSummaryResponse {
         dto.setPhone(user.getPhone());
         dto.setCin(user.getCin());
         dto.setRole(user.getRole());
+        dto.setOilMillId(user.getOilMillId());
         dto.setStatus(user.getStatus());
         dto.setEmailVerified(user.isEmailVerified());
         dto.setRejectionReason(user.getRejectionReason());

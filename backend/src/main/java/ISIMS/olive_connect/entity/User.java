@@ -43,6 +43,8 @@ public class User implements UserDetails {
     private Date verificationCodeExpiresAt;
 
     private String resetPasswordCode;
+    // The mill a MILL_MANAGER works at, null for every other role
+    private String oilMillId;
     private Date resetPasswordCodeExpiresAt;
 
     // Getters and Setters
@@ -64,6 +66,8 @@ public class User implements UserDetails {
     public String getCin() { return cin; }
     public void setCin(String cin) { this.cin = cin; }
 
+    public String getOilMillId() { return oilMillId; }
+    public void setOilMillId(String oilMillId) { this.oilMillId = oilMillId; }
     public Role getRole() { return role; }
     public void setRole(Role role) { this.role = role; }
 

@@ -25,6 +25,7 @@ public class WorkerController {
 
     // US-22: Register a seasonal worker
     @PostMapping
+    @PreAuthorize("hasRole('LOGISTICS_MANAGER')")
     public ResponseEntity<WorkerResponse> createWorker(@Valid @RequestBody WorkerRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(workerService.createWorker(request));
     }
@@ -37,6 +38,7 @@ public class WorkerController {
 
     // US-22: Update worker information
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('LOGISTICS_MANAGER')")
     public ResponseEntity<WorkerResponse> updateWorker(
             @PathVariable String id,
             @Valid @RequestBody WorkerRequest request) {
@@ -45,6 +47,7 @@ public class WorkerController {
 
     // US-22: Activate or deactivate a worker
     @PatchMapping("/{id}/status")
+    @PreAuthorize("hasRole('LOGISTICS_MANAGER')")
     public ResponseEntity<WorkerResponse> updateWorkerStatus(
             @PathVariable String id,
             @Valid @RequestBody UpdateWorkerStatusRequest request) {

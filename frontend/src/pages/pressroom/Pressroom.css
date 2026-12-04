@@ -1,0 +1,33 @@
+/* The mill manager's space (desktop only, like the other staff spaces) */
+/* Tables need the full width; the day's capacity is a short summary */
+.pressroom-home { display: grid; gap: 16px; margin-top: 18px; }
+.pressroom-home > section:last-child { max-width: 560px; }
+.pressroom-home .block-head a { font-size: 14px; font-weight: 600; color: var(--olive); text-decoration: none; }
+.pressroom-home .block-head a:hover { text-decoration: underline; }
+.cell-note { display: block; font-size: 12px; }
+.button.small { height: 34px; padding: 0 14px; font-size: 14px; }
+.tour-status.COMPLETED { background: var(--green-tint); color: var(--green); }
+
+/* Reception window */
+.reception-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; }
+.reception-facts div { padding: 10px 14px; border-radius: 14px; background: var(--wash); }
+.reception-facts dt { color: var(--soft); font-size: 12px; }
+.reception-facts dd { margin: 0; font-size: 17px; font-weight: 600; }
+.quality-cards > div { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.quality-cards label { min-height: 52px; }
+.switch-mode { justify-self: start; }
+
+/* Capacity per day */
+.capacity-lead { max-width: 80ch; margin-top: 8px; font-size: 14px; }
+.capacity th[scope=row] { font-weight: 500; text-align: left; white-space: nowrap; }
+.capacity tr.past { color: var(--soft); }
+.load { display: block; width: 180px; height: 6px; margin-bottom: 4px; border-radius: 3px; background: var(--grey-tint); overflow: hidden; }
+.load-bar { display: block; height: 100%; border-radius: 3px; background: var(--olive); }
+.load-bar.over { background: var(--danger); }
+.capacity td { font-size: 14px; }
+.capacity-form { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.capacity-form input { width: 150px; height: 36px; padding: 0 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; }
+.capacity-form input[aria-invalid=true] { border-color: var(--danger); }
+.capacity-form input:focus-visible { outline: 0; border-color: var(--olive); box-shadow: 0 0 0 1px var(--olive), 0 0 0 4px var(--olive-ring); }
+.capacity-form span { flex-basis: 100%; font-size: 13px; }
+.capacity-form span:empty { display: none; }

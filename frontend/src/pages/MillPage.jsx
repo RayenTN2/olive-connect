@@ -6,7 +6,7 @@ import { formatInstant, formatKg, formatTime, TOUR_STATUSES } from '../planning/
 import { toursOfMill } from '../planning/mills.js'
 import { bookedByMill, millLeftKg } from '../planning/tour.js'
 import { tunisDay } from '../planning/tours.js'
-import { loadTours } from '../planning/loaders.js'
+import { loadMillLimits, loadTours } from '../planning/loaders.js'
 import { rememberItem, useLoad } from '../planning/useLoad.js'
 import './PlanningPage.css' // shared pieces: facts, notices, loading
 import '../components/planning/TourBuilder.css'
@@ -31,6 +31,7 @@ function Mill({ id }) {
   const titleRef = useRef(null)
   const mill = loaded.data?.mill
   const day = chosenDay || today
+  const limits = useLoad(day, loadMillLimits)
   const route = useMemo(() => ({ line: [], points: mill?.latitude != null && mill?.longitude != null ? [[mill.latitude, mill.longitude]] : [] }), [mill])
   useEffect(() => titleRef.current?.focus(), [mill?.id])
 
@@ -65,7 +66,9 @@ function Mill({ id }) {
           </dl>
           <label className="field mill-day">Capacité restante le<input type="date" value={day} onChange={(event) => setChosenDay(event.target.value)} /></label>
           {tours.error && <div className="notice" role="alert"><p>{tours.error}</p><button className="button-quiet" type="button" onClick={tours.retry}>Réessayer</button></div>}
-          {tours.data && mill.active && <p className="mill-left">{formatKg(millLeftKg(mill, bookedByMill(tours.data, day)))}</p>}
+          {limits.error && <div className="notice" role="alert"><p>{limits.error}</p><button className="button-quiet" type="button" onClick={limits.retry}>Réessayer</button></div>}
+          {tours.data && limits.data && mill.active && <p className="mill-left">{formatKg(millLeftKg(mill, bookedByMill(tours.data, day, limits.data)))}</p>}
+          {limits.data?.[mill.id] != null && <p className="muted">Capacité fixée par le pressoir ce jour-là : {formatKg(limits.data[mill.id])}.</p>}
           <h2>Tournées</h2>
           {!tours.error && !list && <div className="skeleton" role="status"><span className="visually-hidden">Chargement des tournées</span></div>}
           {list?.length === 0 && <p className="muted">Aucune tournée ne passe par ce pressoir.</p>}

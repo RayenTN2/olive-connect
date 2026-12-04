@@ -26,6 +26,7 @@ public class WorkerUnavailabilityController {
 
     // US-23: Register an unavailability interval for a worker
     @PostMapping("/{workerId}/unavailabilities")
+    @PreAuthorize("hasRole('LOGISTICS_MANAGER')")
     public ResponseEntity<WorkerUnavailabilityResponse> addUnavailability(
             @PathVariable String workerId,
             @Valid @RequestBody WorkerUnavailabilityRequest request) {
@@ -41,6 +42,7 @@ public class WorkerUnavailabilityController {
 
     // US-23: Edit an unavailability interval
     @PutMapping("/{workerId}/unavailabilities/{unavailabilityId}")
+    @PreAuthorize("hasRole('LOGISTICS_MANAGER')")
     public ResponseEntity<WorkerUnavailabilityResponse> updateUnavailability(
             @PathVariable String workerId,
             @PathVariable String unavailabilityId,
@@ -50,6 +52,7 @@ public class WorkerUnavailabilityController {
 
     // US-23: Delete an unavailability interval
     @DeleteMapping("/{workerId}/unavailabilities/{unavailabilityId}")
+    @PreAuthorize("hasRole('LOGISTICS_MANAGER')")
     public ResponseEntity<Void> deleteUnavailability(
             @PathVariable String workerId,
             @PathVariable String unavailabilityId) {

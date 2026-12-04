@@ -11,10 +11,11 @@ import { MATURITIES, STATES } from '../planning/labels.js'
 import { buildRows, filterRows, listVarieties, NO_FILTERS, UNKNOWN } from '../planning/orchards.js'
 import { checkTour } from '../planning/rules.js'
 import { isStateChange, isUncertain, saveError, UNVERIFIED_SAVE } from '../planning/saveErrors.js'
-import { matchesPayload, resourceWindow, bookedByMill, remainingText, startInstant, tourPayload, utcDay } from '../planning/tour.js'
+import { matchesPayload, resourceWindow, bookedByMill, remainingText, startInstant, tourPayload } from '../planning/tour.js'
 import { usePlanning } from '../planning/PlanningContext.jsx'
 import { forget, invalidate } from '../planning/cache.js'
-import { loadMills, loadOrchards, loadRequests, loadTours, together } from '../planning/loaders.js'
+import { loadMillLimits, loadMills, loadOrchards, loadRequests, loadTours, together } from '../planning/loaders.js'
+import { tunisDay } from '../planning/tours.js'
 import { useFree } from '../planning/useFree.js'
 import { useLoad, useReady } from '../planning/useLoad.js'
 import './PlanningPage.css'
@@ -71,9 +72,10 @@ export default function PlanningPage() {
   const mapMills = [...(mills.data ?? []), ...tourMills.filter(({ id }) => !mills.data?.some((mill) => mill.id === id))]
   const tourMillIds = tourMills.map(({ id }) => id)
   const selectedMill = mapMills.find(({ id }) => id === selectedMillId)
-  const day = start ? utcDay(start) : null
+  const day = start ? tunisDay(start) : null
   const tours = useLoad(day ? 'tours' : null, loadTours)
-  const booked = { ...tours, data: useMemo(() => (day && tours.data ? bookedByMill(tours.data, day) : null), [day, tours.data]) }
+  const limits = useLoad(day, loadMillLimits)
+  const booked = { ...tours, error: tours.error || limits.error, data: useMemo(() => (day && tours.data && limits.data ? bookedByMill(tours.data, day, limits.data) : null), [day, tours.data, limits.data]) }
   const ready = useReady(orchardList, requestList, millList)
 
   function show(id) {

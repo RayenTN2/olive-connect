@@ -65,7 +65,7 @@ export function checkRequest(values, today) {
   if (!values.orchardId) errors.orchardId = 'Choisissez un verger.'
   if (values.requestType === 'PLANNED' && !values.preferredDate) errors.preferredDate = 'Choisissez la date souhaitée.'
   else if (values.preferredDate && values.preferredDate < today) errors.preferredDate = 'La date ne peut pas être passée.'
-  if (String(values.quantity).trim() && !(quantity > 0)) errors.quantity = 'Saisissez une quantité supérieure à 0, en kg, ou laissez vide.'
+  if (!(quantity > 0)) errors.quantity = 'Saisissez la quantité estimée, en kg (plus de 0).'
   if (values.notes.length > NOTES_MAX) errors.notes = `${NOTES_MAX} caractères au plus.`
   return errors
 }
@@ -74,7 +74,7 @@ export const requestBody = (values) => ({
   orchardId: values.orchardId,
   requestType: values.requestType,
   preferredDate: values.preferredDate || null,
-  estimatedQuantityKg: String(values.quantity).trim() ? decimal(values.quantity) : null,
+  estimatedQuantityKg: decimal(values.quantity),
   notes: values.notes.trim() || null,
 })
 
@@ -118,6 +118,7 @@ const REFUSALS = [
   [/active harvest request already exists/, 'Ce verger a déjà une demande de récolte en cours.'],
   [/Preferred date is required/, 'Choisissez la date souhaitée pour une récolte planifiée.'],
   [/cannot be in the past/, 'La date souhaitée ne peut pas être passée.'],
+  [/Estimated quantity is required/, 'Saisissez la quantité estimée, en kg (plus de 0).'],
   [/harvest is IN_PROGRESS/, 'La récolte de ce verger est en cours : il ne peut pas être modifié pour l’instant.'],
   [/Email is already in use/, 'Un compte existe déjà avec cette adresse e-mail. Connectez-vous ou réinitialisez votre mot de passe.'],
   [/Invalid verification code/, 'Ce code est incorrect. Vérifiez le dernier e-mail reçu.'],

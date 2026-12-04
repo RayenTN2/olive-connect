@@ -21,11 +21,22 @@ function stopReal(stop) {
   return `${STOP_DONE[status] ?? ''} · ${span}${stop.actualQuantityKg != null ? `, ${formatKg(stop.actualQuantityKg)} récoltés` : ''}`
 }
 
+const QUALITY = { GOOD: 'bonne', AVERAGE: 'moyenne', POOR: 'mauvaise' }
+
+// The mill's answer, next to the team leader's figure
+function millReception(dropOff) {
+  if (dropOff.receptionStatus === 'REJECTED') return `Refusé par le pressoir : ${dropOff.rejectionReason}`
+  if (dropOff.receptionStatus === 'RECEIVED') return `Réceptionné : ${formatKg(dropOff.receivedQuantityKg)}, qualité ${QUALITY[dropOff.quality] ?? 'non renseignée'}`
+  return null
+}
+
 function millReal(dropOff) {
   const status = millStatusOf(dropOff)
-  if (status === 'PENDING') return null
+  if (status === 'PENDING') return millReception(dropOff)
   const arrived = `${MILL_STATUSES[status]} · arrivée à ${at(dropOff.arrivedAt)}`
-  return dropOff.deliveredQuantityKg != null ? `${arrived}, ${formatKg(dropOff.deliveredQuantityKg)} déchargés` : arrived
+  const unloaded = dropOff.deliveredQuantityKg != null ? `${arrived}, ${formatKg(dropOff.deliveredQuantityKg)} déchargés` : arrived
+  const reception = millReception(dropOff)
+  return reception ? `${unloaded} · ${reception}` : unloaded
 }
 
 function Fact({ term, children }) {

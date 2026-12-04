@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { actionsFor, bookedByMill, EMPTY_TOUR, matchesPayload, millLeftKg, remainingText, toBuilder, tourPayload, tourReducer, tourWindow, utcDay } from './tour.js'
+import { actionsFor, bookedByMill, EMPTY_TOUR, matchesPayload, millLeftKg, remainingText, toBuilder, tourPayload, tourReducer, tourWindow } from './tour.js'
 
 const stops = [{ id: 'o2', harvest: { id: 'r2' } }, { id: 'o1', harvest: { id: 'r1' } }]
 const tour = {
@@ -78,5 +78,8 @@ it('counts only the tours that reserve a mill, on the same UTC day', () => {
   expect(millLeftKg({ id: 'm1', dailyCapacityKg: 200 }, booked)).toBe(77)
   expect(millLeftKg({ id: 'm1', dailyCapacityKg: 100 }, booked)).toBe(0)
   expect(millLeftKg({ id: 'm2', dailyCapacityKg: 100 }, booked)).toBe(100)
-  expect(utcDay('2026-11-27T23:30:00+01:00')).toBe('2026-11-27')
+  // The Tunis day, as the backend counts it: 23:30 UTC is already the next day in Tunis
+  expect(Object.keys(bookedByMill([{ status: 'CONFIRMED', plannedStartTime: '2026-11-27T23:30:00Z', dropOffs: [{ oilMillId: 'm1', allocatedQuantityKg: 10 }] }], '2026-11-28'))).toEqual(['m1'])
+  // A mill's own figure for the day replaces its maximum
+  expect(millLeftKg({ id: 'm1', dailyCapacityKg: 200 }, bookedByMill([], '2026-11-28', { m1: 50 }))).toBe(50)
 })

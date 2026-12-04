@@ -4,7 +4,7 @@ import { activeRequestOf, canEditOrchard, firstName } from './lists.js'
 
 const orchard = { id: 'o1', name: 'Oliveraie Nord', surfaceAreaHectares: 2.5, treeCount: 120, oliveVarieties: ['Chemlali', 'Chétoui'], latitude: 34.74, longitude: 10.76, harvestStatus: 'IDLE' }
 const filled = { name: 'Nord', surface: '2,5', trees: '120', varieties: 'Chemlali, chemlali ; Chétoui', latitude: '34.7', longitude: '10.7' }
-const request = { orchardId: 'o1', requestType: 'PLANNED', preferredDate: '2026-12-10', quantity: '', notes: '' }
+const request = { orchardId: 'o1', requestType: 'PLANNED', preferredDate: '2026-12-10', quantity: '800', notes: '' }
 
 describe('orchard form', () => {
   it('reads French decimals and an empty field as missing', () => {
@@ -46,12 +46,13 @@ describe('harvest request form', () => {
   it('refuses a past date and a quantity of 0', () => {
     expect(checkRequest({ ...request, preferredDate: '2026-11-30' }, today)).toHaveProperty('preferredDate')
     expect(checkRequest({ ...request, quantity: '0' }, today)).toHaveProperty('quantity')
+    expect(checkRequest({ ...request, quantity: ' ' }, today)).toHaveProperty('quantity') // required: a tour is planned from it
     expect(checkRequest(request, today)).toEqual({}) // today itself is allowed
   })
 
-  it('sends null for what is left empty', () => {
-    expect(requestBody({ ...request, requestType: 'URGENT', preferredDate: '', quantity: ' ', notes: '  ' }))
-      .toEqual({ orchardId: 'o1', requestType: 'URGENT', preferredDate: null, estimatedQuantityKg: null, notes: null })
+  it('sends the quantity, and null for what is left empty', () => {
+    expect(requestBody({ ...request, requestType: 'URGENT', preferredDate: '', quantity: '1200,5', notes: '  ' }))
+      .toEqual({ orchardId: 'o1', requestType: 'URGENT', preferredDate: null, estimatedQuantityKg: 1200.5, notes: null })
   })
 
   it('knows the orchard already has a request on its way', () => {

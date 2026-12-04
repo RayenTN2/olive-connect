@@ -92,10 +92,6 @@ a.farm-row-card:hover { border-color: var(--edge); background: var(--wash); }
 .tab-rows { margin-top: 16px; }
 
 /* Farmer windows: selects, text areas, two-choice cards, the place picker */
-.window .field :is(select, textarea) { width: 100%; min-width: 0; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: 15px; }
-.window .field select { height: 26px; cursor: pointer; }
-.window .field textarea { min-height: 66px; resize: vertical; line-height: 1.45; }
-.window .field :is(select, textarea):focus { outline: 0; }
 .window .field input[type=date] { cursor: text; }
 .field-count { justify-self: end; font-size: 12px; }
 .type-cards.two > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }

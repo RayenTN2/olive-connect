@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { matchPath, Navigate, Outlet, Route, Routes } from 'react-router'
 import { useAuth } from './auth/AuthContext.jsx'
-import { canFarm, canLeadTours, canManageResources, canPlan } from './auth/roles.js'
+import { canAdminister, canFarm, canLeadTours, canManageResources, canPlan, canRunMill } from './auth/roles.js'
 import AppShell from './components/AppShell.jsx'
 import PageLoading from './components/PageLoading.jsx'
 import { NotificationsProvider } from './notifications/NotificationsContext.jsx'
@@ -47,15 +47,27 @@ const FARMER_PAGES = {
   '/agriculteur/demandes/:id': () => import('./pages/farmer/FarmerRequestPage.jsx'),
   '/agriculteur/signalements': () => import('./pages/farmer/FarmerReportsPage.jsx'),
 }
+const PRESSROOM_PAGES = {
+  '/pressoir': () => import('./pages/pressroom/PressroomHomePage.jsx'),
+  '/pressoir/livraisons': () => import('./pages/pressroom/DeliveriesPage.jsx'),
+  '/pressoir/capacite': () => import('./pages/pressroom/CapacityPage.jsx'),
+}
+const ADMIN_PAGES = {
+  '/admin': () => import('./pages/admin/AdminHomePage.jsx'),
+  '/admin/comptes': () => import('./pages/admin/AccountsPage.jsx'),
+  '/admin/inscriptions': () => import('./pages/admin/SignupsPage.jsx'),
+}
 const COMMON_PAGES = {
   '/notifications': () => import('./pages/NotificationsPage.jsx'),
 }
-const PAGES = { ...PLANNING_PAGES, ...LOGISTICS_PAGES, ...TEAM_LEADER_PAGES, ...FARMER_PAGES, ...COMMON_PAGES }
+const PAGES = { ...PLANNING_PAGES, ...LOGISTICS_PAGES, ...TEAM_LEADER_PAGES, ...FARMER_PAGES, ...PRESSROOM_PAGES, ...ADMIN_PAGES, ...COMMON_PAGES }
 const pagesFor = (role) => Object.keys({
   ...(canPlan(role) && PLANNING_PAGES),
   ...(canManageResources(role) && LOGISTICS_PAGES),
   ...(canLeadTours(role) && TEAM_LEADER_PAGES),
   ...(canFarm(role) && FARMER_PAGES),
+  ...(canRunMill(role) && PRESSROOM_PAGES),
+  ...(canAdminister(role) && ADMIN_PAGES),
   ...(role && COMMON_PAGES),
 })
 const loaded = {} // path → page already fetched
@@ -113,6 +125,8 @@ export default function App() {
   else if (canManageResources(role)) home = <Navigate to="/logistique/tableau-de-bord" replace />
   else if (canLeadTours(role)) home = <Navigate to="/chef-equipe/tournees" replace />
   else if (canFarm(role)) home = <Navigate to="/agriculteur" replace />
+  else if (canRunMill(role)) home = <Navigate to="/pressoir" replace />
+  else if (canAdminister(role)) home = <Navigate to="/admin" replace />
   else if (signedIn) home = <SignedInPage />
 
   const pages = (

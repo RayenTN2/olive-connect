@@ -67,7 +67,7 @@ public class AdminUserController {
             @PathVariable String id,
             @Valid @RequestBody UpdateUserRoleRequest request,
             Authentication authentication) {
-        UserSummaryResponse updated = adminUserService.updateUserRole(id, request.getRole(), authentication.getName());
+        UserSummaryResponse updated = adminUserService.updateUserRole(id, request.getRole(), request.getOilMillId(), authentication.getName());
         return ResponseEntity.ok(updated);
     }
 

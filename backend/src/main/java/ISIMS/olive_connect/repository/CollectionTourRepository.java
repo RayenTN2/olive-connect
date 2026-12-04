@@ -18,6 +18,9 @@ public interface CollectionTourRepository extends MongoRepository<CollectionTour
     @Query(fields = "{ 'routeGeometry': 0 }")
     List<CollectionTour> findByStatusIn(Collection<CollectionTourStatus> statuses);
 
+    // Tours that stop at this mill
+    List<CollectionTour> findByDropOffsOilMillIdAndStatusIn(String oilMillId, Collection<CollectionTourStatus> statuses);
+
     @Query(fields = "{ 'routeGeometry': 0 }")
     List<CollectionTour> findAllByOrderByCreatedAtDesc();
 

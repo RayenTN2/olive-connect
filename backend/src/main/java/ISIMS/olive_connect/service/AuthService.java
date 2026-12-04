@@ -188,6 +188,9 @@ public class AuthService {
                 .map(email -> {
                     User user = userRepository.findByEmail(email)
                             .orElseThrow(() -> new TokenRefreshException("User not found"));
+                    if (!user.isEnabled() || !user.isAccountNonLocked()) {
+                        throw new TokenRefreshException("Account is not active.");
+                    }
                     return jwtUtils.generateJwtToken(user);
                 })
                 .orElseThrow(() -> new TokenRefreshException("Refresh token is invalid or not found in database!"));

@@ -48,7 +48,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
-import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -497,7 +496,7 @@ public class CollectionTourService {
                 .mapToDouble(OilMillDropOff::getDeliveredQuantityKg).sum();
     }
 
-    private static String clock(Instant instant) {
+    static String clock(Instant instant) {
         return CLOCK.format(instant);
     }
 
@@ -506,12 +505,12 @@ public class CollectionTourService {
     }
 
     // 760 → "760", 760.5 → "760,5"
-    private static String kgNumber(double value) {
+    static String kgNumber(double value) {
         double rounded = Math.round(value * 10.0) / 10.0;
         return rounded == Math.rint(rounded) ? String.valueOf((long) rounded) : String.valueOf(rounded).replace('.', ',');
     }
 
-    private static String kg(double value) {
+    static String kg(double value) {
         return kgNumber(value) + " kg";
     }
 
@@ -1384,16 +1383,19 @@ public class CollectionTourService {
         return dropOffs;
     }
 
+    // The day a tour counts for at its mills: its departure day in Tunis (mill managers set capacity per Tunis day)
+    public static LocalDate tourDay(Instant plannedStartTime) {
+        return (plannedStartTime != null ? plannedStartTime : Instant.now()).atZone(TOUR_ZONE).toLocalDate();
+    }
+
     // Each mill must be active and keep enough daily capacity. requestedPerMill: { millId: kg }
+    // The limit is what the mill said it can take that day, else its maximum.
     private void checkMillCapacity(Map<String, Double> requestedPerMill, Instant plannedStartTime, String excludeTourId) {
-        LocalDate tourDay = (plannedStartTime != null ? plannedStartTime : Instant.now())
-                .atZone(ZoneOffset.UTC)
-                .toLocalDate();
-        Instant dayStart = tourDay.atStartOfDay().toInstant(ZoneOffset.UTC);
-        Instant dayEnd = tourDay.plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC);
+        LocalDate tourDay = tourDay(plannedStartTime);
 
         List<CollectionTour> activeCapacityTours = tourRepository.findByStatusIn(CAPACITY_RESERVED_STATUSES);
         Map<String, OilMill> mills = oilMillService.findOilMills(requestedPerMill.keySet());
+        Map<String, Double> available = oilMillService.availableOn(requestedPerMill.keySet(), tourDay);
 
         for (Map.Entry<String, Double> entry : requestedPerMill.entrySet()) {
             String millId = entry.getKey();
@@ -1405,19 +1407,18 @@ public class CollectionTourService {
 
             double alreadyBookedKg = activeCapacityTours.stream()
                     .filter(t -> excludeTourId == null || !excludeTourId.equals(t.getId()))
-                    .filter(t -> t.getPlannedStartTime() != null
-                            && !t.getPlannedStartTime().isBefore(dayStart)
-                            && t.getPlannedStartTime().isBefore(dayEnd))
+                    .filter(t -> t.getPlannedStartTime() != null && tourDay(t.getPlannedStartTime()).equals(tourDay))
                     .flatMap(t -> t.getDropOffs().stream())
                     .filter(d -> mill.getId().equals(d.getOilMillId()))
                     .mapToDouble(OilMillDropOff::getAllocatedQuantityKg)
                     .sum();
 
-            if (alreadyBookedKg + totalRequestedForMill > mill.getDailyCapacityKg()) {
+            double limit = available.getOrDefault(millId, mill.getDailyCapacityKg());
+            if (alreadyBookedKg + totalRequestedForMill > limit) {
                 throw new IllegalArgumentException("Daily capacity exceeded for oil mill '" + mill.getName()
                         + "' on " + tourDay + ": requested " + totalRequestedForMill
                         + " kg + already booked " + alreadyBookedKg + " kg > capacity "
-                        + mill.getDailyCapacityKg() + " kg");
+                        + limit + " kg");
             }
         }
     }

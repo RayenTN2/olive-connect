@@ -2,6 +2,7 @@ package ISIMS.olive_connect.repository;
 
 import ISIMS.olive_connect.entity.CustomEquipmentType;
 import ISIMS.olive_connect.entity.Equipment;
+import ISIMS.olive_connect.entity.MillCapacity;
 import ISIMS.olive_connect.entity.OilMill;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -33,14 +34,17 @@ public class EquipmentIndexInitializer {
         createUniqueIndex(Equipment.class, "reference");
         createUniqueIndex(CustomEquipmentType.class, "code");
         createUniqueIndex(OilMill.class, "name"); // the service compares names ignoring case; this stops exact twins sent at once
+        createUniqueIndex(MillCapacity.class, "oilMillId", "day"); // one figure per mill per day
     }
 
-    private void createUniqueIndex(Class<?> entity, String field) {
+    private void createUniqueIndex(Class<?> entity, String... fields) {
         try {
-            mongoTemplate.indexOps(entity).createIndex(new Index().on(field, Sort.Direction.ASC).unique());
+            Index index = new Index().unique();
+            for (String field : fields) index.on(field, Sort.Direction.ASC);
+            mongoTemplate.indexOps(entity).createIndex(index);
         } catch (RuntimeException ex) {
             // e.g. duplicates already stored: keep the app running, the service checks still apply
-            log.error("Could not create unique index on {}.{}: {}", entity.getSimpleName(), field, ex.getMessage());
+            log.error("Could not create unique index on {}.{}: {}", entity.getSimpleName(), String.join("+", fields), ex.getMessage());
         }
     }
 }

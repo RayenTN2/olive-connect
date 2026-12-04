@@ -24,6 +24,11 @@
 .window .field input:focus { outline: 0; }
 .window .field input::placeholder { color: #75806f; opacity: 1; }
 .window .field-hint { padding-bottom: 3px; font-size: 12px; }
+/* Lists and longer text look like the inputs */
+.window .field :is(select, textarea) { width: 100%; min-width: 0; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: 15px; }
+.window .field select { height: 26px; cursor: pointer; }
+.window .field textarea { min-height: 66px; resize: vertical; line-height: 1.45; }
+.window .field :is(select, textarea):focus { outline: 0; }
 .window .field-pair { align-items: stretch; }
 
 .type-cards { min-width: 0; margin: 0; padding: 0; border: 0; }
