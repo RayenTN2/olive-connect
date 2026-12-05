@@ -44,6 +44,7 @@ const ADMIN_PAGES = [
   { path: '/admin', label: 'Tableau de bord', icon: DASHBOARD, end: true },
   { path: '/admin/comptes', label: 'Comptes', icon: PLANNING_PAGES[5].icon },
   { path: '/admin/inscriptions', label: 'Inscriptions', icon: 'M10 9.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-6 7.5c0-3.3 2.4-5.5 6-5.5M13 14.5l2 2 3.5-4' },
+  { path: '/admin/imports', label: 'Imports', icon: 'M10 3v9m-3.5-3.5L10 12l3.5-3.5M4 13v3h12v-3' },
 ]
 const BELL_ICON = 'M10 3a4.5 4.5 0 0 0-4.5 4.5c0 3.2-1.3 4.5-2 5.2h13c-.7-.7-2-2-2-5.2A4.5 4.5 0 0 0 10 3Zm-1.8 12a2 2 0 0 0 3.6 0'
 

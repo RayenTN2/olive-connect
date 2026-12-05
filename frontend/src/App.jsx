@@ -56,6 +56,7 @@ const ADMIN_PAGES = {
   '/admin': () => import('./pages/admin/AdminHomePage.jsx'),
   '/admin/comptes': () => import('./pages/admin/AccountsPage.jsx'),
   '/admin/inscriptions': () => import('./pages/admin/SignupsPage.jsx'),
+  '/admin/imports': () => import('./pages/admin/ImportsPage.jsx'),
 }
 const COMMON_PAGES = {
   '/notifications': () => import('./pages/NotificationsPage.jsx'),

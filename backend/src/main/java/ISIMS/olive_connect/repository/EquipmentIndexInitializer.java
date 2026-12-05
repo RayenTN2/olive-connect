@@ -4,6 +4,7 @@ import ISIMS.olive_connect.entity.CustomEquipmentType;
 import ISIMS.olive_connect.entity.Equipment;
 import ISIMS.olive_connect.entity.MillCapacity;
 import ISIMS.olive_connect.entity.OilMill;
+import ISIMS.olive_connect.entity.WeatherForecast;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -35,6 +36,7 @@ public class EquipmentIndexInitializer {
         createUniqueIndex(CustomEquipmentType.class, "code");
         createUniqueIndex(OilMill.class, "name"); // the service compares names ignoring case; this stops exact twins sent at once
         createUniqueIndex(MillCapacity.class, "oilMillId", "day"); // one figure per mill per day
+        createUniqueIndex(WeatherForecast.class, "orchardId", "day"); // one forecast per orchard per day
     }
 
     private void createUniqueIndex(Class<?> entity, String... fields) {

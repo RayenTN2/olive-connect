@@ -23,7 +23,9 @@ public class MaturityReport {
     private MaturityLevel maturityLevel;
     private String notes;
     private boolean verified = false;
-    private Instant reportedAt;
+    private Instant reportedAt; // a sensor reading: when it was measured
+    private ReportSource source; // null on reports saved before sensors: the farmer
+    private String sensorId;
 
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }
@@ -48,4 +50,10 @@ public class MaturityReport {
 
     public Instant getReportedAt() { return reportedAt; }
     public void setReportedAt(Instant reportedAt) { this.reportedAt = reportedAt; }
+
+    public ReportSource getSource() { return source == null ? ReportSource.FARMER : source; }
+    public void setSource(ReportSource source) { this.source = source; }
+
+    public String getSensorId() { return sensorId; }
+    public void setSensorId(String sensorId) { this.sensorId = sensorId; }
 }

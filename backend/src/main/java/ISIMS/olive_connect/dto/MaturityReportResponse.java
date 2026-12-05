@@ -2,6 +2,7 @@ package ISIMS.olive_connect.dto;
 
 import ISIMS.olive_connect.entity.MaturityLevel;
 import ISIMS.olive_connect.entity.MaturityReport;
+import ISIMS.olive_connect.entity.ReportSource;
 
 import java.time.Instant;
 
@@ -15,6 +16,8 @@ public class MaturityReportResponse {
     private String notes;
     private boolean verified;
     private Instant reportedAt;
+    private ReportSource source;
+    private String sensorId;
 
     public static MaturityReportResponse fromEntity(MaturityReport report) {
         MaturityReportResponse res = new MaturityReportResponse();
@@ -26,6 +29,8 @@ public class MaturityReportResponse {
         res.setNotes(report.getNotes());
         res.setVerified(report.isVerified());
         res.setReportedAt(report.getReportedAt());
+        res.setSource(report.getSource());
+        res.setSensorId(report.getSensorId());
         return res;
     }
 
@@ -52,4 +57,10 @@ public class MaturityReportResponse {
 
     public Instant getReportedAt() { return reportedAt; }
     public void setReportedAt(Instant reportedAt) { this.reportedAt = reportedAt; }
+
+    public ReportSource getSource() { return source; }
+    public void setSource(ReportSource source) { this.source = source; }
+
+    public String getSensorId() { return sensorId; }
+    public void setSensorId(String sensorId) { this.sensorId = sensorId; }
 }

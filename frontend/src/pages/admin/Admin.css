@@ -15,3 +15,14 @@
 .admin-roles dd a, .admin-roles .block-head a { color: var(--olive); font-weight: 600; text-decoration: none; }
 .admin-roles a:hover { text-decoration: underline; }
 .page > .leaving { margin: 14px 0 0; }
+
+/* Imports: a failed import is an alert */
+.tour-status.FAILED { background: var(--danger-tint); color: var(--danger); }
+.import-details { margin-top: 18px; }
+.import-rejections { width: 100%; border-collapse: collapse; font-size: 14px; }
+.import-rejections :is(th, td) { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; }
+.import-sources { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 16px 0 18px; }
+.import-sources .block { margin: 0; }
+.import-sources h2 { margin: 0 0 6px; font-size: 17px; }
+.import-sources p { margin: 0 0 12px; font-size: 14px; }
+.import-actions { display: flex; flex-wrap: wrap; gap: 6px; }

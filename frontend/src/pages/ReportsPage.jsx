@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import FilterCounts from '../components/FilterCounts.jsx'
 import SortableTable from '../components/SortableTable.jsx'
-import { formatInstant, formatTime, MATURITIES, maturityOf, PROBLEM_STATUSES, PROBLEMS } from '../planning/labels.js'
+import { formatInstant, formatTime, MATURITIES, maturityOf, PROBLEM_STATUSES, PROBLEMS, reportSource } from '../planning/labels.js'
 import { DESCENDING_FIRST, readMaturityFilters, readProblemFilters, searchMaturity, searchProblems, sortMaturity, sortProblems } from '../planning/reports.js'
 import { countByStatus } from '../planning/tours.js'
 import { nextSort, useAddress } from '../planning/useAddress.js'
@@ -92,11 +92,12 @@ function Maturity({ load, address }) {
       {!shown && <Loading load={load} />}
       {shown?.length === 0 && <Empty narrowed={Boolean(filters.q || filters.maturite)} text="Aucun signalement de maturité." onClear={() => clear({ onglet: 'maturite' })} />}
       {shown?.length > 0 && (
-        <SortableTable columns={[['verger', 'Verger'], ['maturite', 'Maturité'], [null, 'Note'], ['recu', 'Reçu le']]} numeric={[]} filters={filters} onSort={(key) => change(nextSort(filters, key, DESCENDING_FIRST))}>
+        <SortableTable columns={[['verger', 'Verger'], ['maturite', 'Maturité'], [null, 'Source'], [null, 'Note'], ['recu', 'Reçu le']]} numeric={[]} filters={filters} onSort={(key) => change(nextSort(filters, key, DESCENDING_FIRST))}>
           {shown.map((report) => (
             <tr key={report.id}>
               <td><Link to={`/planification?verger=${encodeURIComponent(report.orchardId)}`}>{report.orchardName ?? 'Verger inconnu'}<span className="visually-hidden">, voir sur la carte</span></Link></td>
               <td className="wrap"><span className="maturity"><i style={{ background: maturityOf(report.maturityLevel).color }} />{maturityOf(report.maturityLevel).label}</span></td>
+              <td>{reportSource(report)}</td>
               <td className="clip">{report.notes || 'Aucune'}</td>
               <td>{received(report.reportedAt)}</td>
             </tr>

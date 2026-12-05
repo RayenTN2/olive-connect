@@ -1,6 +1,6 @@
 import { Link, useNavigate } from 'react-router'
 import { MY_REQUEST_STATUSES, ORCHARD_STATES } from '../../farmer/lists.js'
-import { formatDate, formatInstant, formatKg, maturityOf, PROBLEM_STATUSES, PROBLEMS, REQUEST_TYPES } from '../../planning/labels.js'
+import { formatDate, formatInstant, formatKg, maturityOf, PROBLEM_STATUSES, PROBLEMS, reportSource, REQUEST_TYPES } from '../../planning/labels.js'
 import { Icon } from '../logistics/parts.jsx'
 import { ICONS } from '../../farmer/icons.js'
 import { MaturityWindow, OrchardWindow, ProblemWindow, RequestWindow } from './FarmerWindows.jsx'
@@ -64,7 +64,7 @@ export function MaturityRow({ report, showOrchard = true }) {
       </span>
       <span className="farm-row-side">
         <Maturity level={report.maturityLevel} />
-        <span className="muted">{showOrchard && `Le ${formatInstant(report.reportedAt)} · `}{report.verified ? 'Vérifiée' : 'Non vérifiée'}</span>
+        <span className="muted">{showOrchard && `Le ${formatInstant(report.reportedAt)} · `}{report.source === 'SENSOR' ? reportSource(report) : report.verified ? 'Vérifiée' : 'Non vérifiée'}</span>
       </span>
     </li>
   )

@@ -1,7 +1,11 @@
 import { useEffect, useRef } from 'react'
 import { equipmentTypeLabel, equipmentTypes, formatInstant, formatKg, formatMinutes, formatNumber, formatTime, TOUR_STATUSES } from '../../planning/labels.js'
 import { deliveredTotal, MILL_STATUSES, millStatusOf, stopsInOrder, stopStatusOf } from '../../planning/progress.js'
+import { tunisDay } from '../../planning/tours.js'
+import { useLoad } from '../../planning/useLoad.js'
+import { loadWeather, weatherText } from '../../planning/weather.js'
 import TourActions from './TourActions.jsx'
+import { WeatherCredit } from './WeatherDays.jsx'
 import './TourBuilder.css'
 import './TourReview.css'
 
@@ -53,6 +57,12 @@ export default function TourReview({ saved, notice, busy, error, back, onRefresh
   const titleRef = useRef(null)
   const stepsRef = useRef(null)
   useEffect(() => titleRef.current.focus(), [])
+
+  // The forecast of the tour's day at each orchard, when one is known (information only)
+  const day = saved.plannedStartTime ? tunisDay(saved.plannedStartTime) : null
+  const weather = useLoad(day, loadWeather)
+  const dayWeather = (weather.data ?? []).filter((forecast) => forecast.day === day)
+  const weatherAt = (orchardId) => dayWeather.find((forecast) => forecast.orchardId === orchardId)
 
   // A place chosen on the map: show its step
   useEffect(() => {
@@ -106,6 +116,7 @@ export default function TourReview({ saved, notice, busy, error, back, onRefresh
               <span className="stop-main">
                 <span className="step-name">{stop.orchardName}</span>
                 <span className="muted">{stop.estimatedArrival && stop.estimatedDeparture ? `Prévu ${formatTime(stop.estimatedArrival)} à ${formatTime(stop.estimatedDeparture)}, ` : ''}{formatKg(stop.estimatedQuantityKg)}</span>
+                {weatherAt(stop.orchardId) && <span className="step-weather">Météo prévue : {weatherText(weatherAt(stop.orchardId))}</span>}
                 <Real>{stopReal(stop)}</Real>
               </span>
             </li>
@@ -121,6 +132,7 @@ export default function TourReview({ saved, notice, busy, error, back, onRefresh
             </li>
           ))}
         </ol>
+        {dayWeather.some((forecast) => stopsInOrder(saved).some((stop) => stop.orchardId === forecast.orchardId)) && <WeatherCredit forecasts={dayWeather} />}
 
         <h2>Ressources</h2>
         <dl className="facts">
