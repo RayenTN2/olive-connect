@@ -1,0 +1,128 @@
+/* The farmer space: the only one built for phones too (decision of 2026-12-01) */
+@import '../PlanningPage.css'; /* muted, urgent, empty, notice, loading, skeleton, facts */
+@import '../ToursPage.css'; /* page, page-head, page-notice, counts, page-tabs */
+@import '../DashboardPage.css'; /* block */
+
+.farmer-page .back { display: inline-flex; margin: -6px 0 8px -10px; text-decoration: none; }
+.farmer-page .tour-gone { margin-top: 20px; font-size: 22px; font-weight: 600; letter-spacing: -.02em; }
+.farmer-page .page-head.wrap { flex-wrap: wrap; row-gap: 8px; }
+.farmer-page .page-head h1 { font-size: 34px; line-height: 1.1; font-weight: 600; letter-spacing: -.035em; }
+.farmer-page .page-head h1:focus { outline: 0; }
+.farmer-page a { color: var(--olive); text-underline-offset: 3px; }
+
+.farmer-hello { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.farmer-hello h1 { font-size: 40px; font-weight: 600; letter-spacing: -.035em; }
+.farmer-hello p { margin-top: 6px; font-size: 16px; }
+.phone-only { display: none; white-space: nowrap; }
+
+.farmer-notice { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-right: 6px; }
+.farmer-notice a { color: inherit; font-weight: 600; }
+.farmer-notice .icon-button { color: inherit; }
+
+/* Three big doors to what a farmer comes for */
+.quick-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 22px; }
+.quick { display: flex; align-items: center; gap: 14px; min-height: 76px; padding: 14px 18px; border: 0; border-radius: 20px; background: var(--surface); box-shadow: var(--shadow); color: var(--ink); font: inherit; font-size: 16px; font-weight: 600; text-align: left; cursor: pointer; transition: transform .15s var(--ease), box-shadow .15s; }
+.quick svg { flex: none; width: 44px; height: 44px; padding: 10px; border-radius: 14px; background: var(--sage); color: var(--grove); }
+.quick-problem svg { background: var(--amber-tint); color: var(--amber); }
+.quick:not([aria-disabled=true]):hover { transform: translateY(-2px); box-shadow: 0 2px 4px rgb(20 30 25 / .06), 0 14px 32px rgb(20 30 25 / .12); }
+.quick:active { transform: translateY(0); }
+.quick[aria-disabled=true] { cursor: progress; opacity: .6; }
+
+.first-orchard { display: grid; justify-items: start; gap: 10px; margin-top: 22px; }
+.first-orchard h2 { font-size: 22px; }
+.first-orchard .button { margin-top: 6px; }
+
+/* Two columns that each stack their own blocks, so a short block never leaves a hole beside a tall one */
+.farmer-columns { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; margin-top: 18px; align-items: start; }
+.farm-col { display: grid; gap: 16px; align-content: start; min-width: 0; }
+@media (min-width: 1600px) { .farmer-columns, .quick-actions { column-gap: 32px; } }
+.farmer-columns .block-head a { font-size: 14px; font-weight: 600; text-decoration: none; }
+.farmer-columns .block-head a:hover { text-decoration: underline; }
+.block-empty { padding: 6px 0 2px; font-size: 14px; }
+
+/* A list of cards that stays readable at any width */
+.farm-rows { display: grid; gap: 8px; padding: 0; list-style: none; }
+.page > .farm-rows { margin-top: 16px; }
+.farm-row-card { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--ink) !important; text-decoration: none; transition: border-color .15s, background .15s; }
+a.farm-row-card:hover { border-color: var(--edge); background: var(--wash); }
+.farm-row-main { flex: 1 1 auto; display: grid; gap: 2px; min-width: 0; }
+.farm-row-main strong { font-weight: 600; overflow-wrap: anywhere; }
+.farm-row-main .muted { font-size: 14px; }
+.farm-row-text { font-size: 14px; overflow-wrap: anywhere; white-space: pre-line; }
+.farm-row-side { display: grid; justify-items: end; gap: 4px; flex: none; font-size: 13px; text-align: right; }
+
+.farm-maturity { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.maturity-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; }
+.head-badges { display: inline-flex; align-items: center; gap: 10px; }
+
+/* Orchard and request states the shared colours don't name */
+.tour-status.REQUESTED { background: var(--amber-tint); color: var(--amber); }
+:is(.tour-status.HARVESTED, .tour-status.COMPLETED) { background: var(--green-tint); color: var(--green); }
+.count-card.EN_COURS[aria-pressed=true] { border-color: var(--olive); }
+
+.orchards-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 16px; margin-top: 20px; align-items: start; }
+.orchards-layout .farm-rows { margin: 0; }
+.orchards-layout .place-map { position: sticky; top: 0; height: min(560px, calc(100vh - 150px)); }
+
+.orchard-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.orchard-actions .button { height: 44px; font-size: 15px; }
+.button-quiet.outline { height: 44px; padding: 0 16px; border-color: var(--edge); color: var(--ink); text-decoration: none; }
+.button-quiet[aria-disabled=true] { opacity: .55; cursor: not-allowed; }
+#edit-locked { margin-top: 8px; font-size: 14px; }
+.block .place-map { margin-top: 14px; }
+
+
+/* Request road */
+.farm-steps { display: grid; gap: 0; margin: 8px 0 0; padding: 0; list-style: none; }
+.farm-steps li { position: relative; display: flex; align-items: center; gap: 12px; min-height: 40px; color: var(--soft); font-size: 15px; }
+.farm-steps li + li::before { content: ""; position: absolute; left: 8px; top: -12px; height: 24px; border-left: 2px solid var(--line); }
+.farm-steps li.done + li::before { border-color: var(--olive); }
+.step-mark { position: relative; z-index: 1; flex: none; width: 18px; height: 18px; border: 2px solid var(--line); border-radius: 50%; background: var(--surface); }
+.farm-steps .done { color: var(--ink); }
+.farm-steps .done .step-mark { border-color: var(--olive); background: var(--olive); }
+.farm-steps .current { color: var(--ink); font-weight: 600; }
+.farm-steps .current .step-mark { border-color: var(--olive); box-shadow: 0 0 0 4px var(--olive-ring); }
+.farm-steps .stopped { color: var(--ink); font-weight: 600; }
+.farm-steps .stopped .step-mark { border-color: var(--soft); background: var(--soft); }
+.meaning { margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: var(--wash); font-size: 15px; }
+.farm-review { display: grid; gap: 4px; margin: 12px 0 0; padding: 12px 14px; border-radius: 14px; background: var(--sage); font-size: 15px; }
+.farm-review .muted { font-size: 13px; }
+.notes { display: grid; gap: 2px; margin-top: 14px; font-size: 14px; white-space: pre-line; overflow-wrap: anywhere; }
+.notes .muted { font-size: 13px; }
+.tab-rows { margin-top: 16px; }
+
+/* Farmer windows: selects, text areas, two-choice cards, the place picker */
+.window .field input[type=date] { cursor: text; }
+.field-count { justify-self: end; font-size: 12px; }
+.type-cards.two > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.type-cards.two label { min-height: 72px; gap: 2px; }
+.type-cards.two strong { color: var(--ink); font-size: 15px; }
+.type-cards.two label:has(:checked) strong { color: var(--grove); }
+.type-cards .maturity-dot { width: 14px; height: 14px; }
+.window-note { font-size: 13px; }
+
+@media (max-width: 1100px) {
+  .farmer-columns, .orchards-layout { grid-template-columns: minmax(0, 1fr); }
+  .orchards-layout .place-map { position: relative; order: -1; height: 300px; }
+}
+
+/* Phones: one column, the menu becomes a bar at the bottom (AppShell.css) */
+@media (max-width: 760px) {
+  .farmer-page.page { padding: 20px 16px 104px; }
+  .phone-only { display: inline-flex; }
+  .farmer-hello h1 { font-size: 30px; }
+  .farmer-hello p { font-size: 15px; }
+  .farmer-page .page-head { flex-wrap: wrap; row-gap: 10px; }
+  .farmer-page .page-head h1 { font-size: 28px; }
+  .farmer-page .page-head .button { height: 44px; }
+  .quick-actions { grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 18px; }
+  .quick { min-height: 64px; padding: 10px 14px; }
+  .block { padding: 18px 16px 20px; border-radius: 18px; }
+  .farm-row-card { flex-wrap: wrap; align-items: flex-start; }
+  .farm-row-main { flex-basis: 100%; }
+  .farm-row-side { justify-items: start; text-align: left; grid-auto-flow: column; align-items: center; gap: 8px; }
+  .orchard-actions > * { flex: 1 1 calc(50% - 4px); justify-content: center; }
+  .orchard-actions .button { flex-basis: 100%; }
+  .counts { gap: 8px; }
+  .facts > div { gap: 12px; }
+}

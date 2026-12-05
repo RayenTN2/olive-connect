@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { Link } from 'react-router'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { loginErrorMessage, SESSION_EXPIRED } from '../auth/messages.js'
 import Brand from '../components/Brand.jsx'
@@ -111,6 +112,10 @@ export default function LoginPage() {
             {busy && <i className="spinner" aria-hidden="true" />}
             {busy ? 'Connexion en cours…' : 'Se connecter'}
           </button>
+          <div className="login-links">
+            <Link to="/mot-de-passe-oublie">Mot de passe oublié ?</Link>
+            <span>Agriculteur sans compte ? <Link to="/inscription">Devenir adhérent</Link></span>
+          </div>
         </form>
       </main>
     </div>

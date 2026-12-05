@@ -25,6 +25,7 @@ public class EquipmentController {
 
     // US-24: Register equipment
     @PostMapping
+    @PreAuthorize("hasRole('LOGISTICS_MANAGER')")
     public ResponseEntity<EquipmentResponse> createEquipment(@Valid @RequestBody EquipmentRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(equipmentService.createEquipment(request));
     }
@@ -45,6 +46,7 @@ public class EquipmentController {
 
     // US-24: Update equipment details
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('LOGISTICS_MANAGER')")
     public ResponseEntity<EquipmentResponse> updateEquipment(
             @PathVariable String id,
             @Valid @RequestBody EquipmentRequest request) {
@@ -53,6 +55,7 @@ public class EquipmentController {
 
     // US-24: Activate or deactivate equipment
     @PatchMapping("/{id}/status")
+    @PreAuthorize("hasRole('LOGISTICS_MANAGER')")
     public ResponseEntity<EquipmentResponse> updateEquipmentStatus(
             @PathVariable String id,
             @Valid @RequestBody UpdateEquipmentStatusRequest request) {

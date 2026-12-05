@@ -5,6 +5,7 @@ import ISIMS.olive_connect.dto.ReportMaturityRequest;
 import ISIMS.olive_connect.entity.MaturityLevel;
 import ISIMS.olive_connect.entity.MaturityReport;
 import ISIMS.olive_connect.entity.Orchard;
+import ISIMS.olive_connect.entity.ReportSource;
 import ISIMS.olive_connect.entity.Role;
 import ISIMS.olive_connect.entity.User;
 import ISIMS.olive_connect.repository.MaturityReportRepository;
@@ -52,6 +53,7 @@ public class MaturityReportService {
         report.setNotes(request.getNotes() != null ? request.getNotes().trim() : null);
         report.setVerified(false);
         report.setReportedAt(now);
+        report.setSource(ReportSource.FARMER);
 
         MaturityReport savedReport = maturityReportRepository.save(report);
 

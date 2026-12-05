@@ -667,6 +667,24 @@ class CollectionTourServiceTest {
     }
 
     @Test
+    void confirm_usesWhatTheMillSaidItCanTakeThatTunisDay() {
+        CollectionTour a = draftA();
+        database(List.of(a), request("hr-A", "o-A"));
+        when(oilMillService.availableOn(any(), eq(java.time.LocalDate.parse("2026-11-25")))).thenReturn(Map.of("mill", 100.0));
+
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () -> service.confirmTour("A"));
+
+        assertTrue(ex.getMessage().contains("> capacity 100.0 kg"), ex.getMessage());
+        verify(tourRepository, never()).save(a);
+    }
+
+    @Test
+    void tourDay_isTheDepartureDayInTunis() {
+        assertEquals(java.time.LocalDate.parse("2026-11-26"), CollectionTourService.tourDay(Instant.parse("2026-11-25T23:30:00Z")));
+        assertEquals(java.time.LocalDate.parse("2026-11-25"), CollectionTourService.tourDay(Instant.parse("2026-11-25T22:59:00Z")));
+    }
+
+    @Test
     void twoDraftsSharingARequest_secondIsRefused_untilTheFirstIsCancelled() {
         CollectionTour a = draftA();
         CollectionTour b = draftBOnOrchardOfA("hr-A");

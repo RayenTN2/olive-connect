@@ -1,3 +1,4 @@
+import { tunisDay } from './tours.js'
 // The tour being prepared. It lives in the browser until it is saved as a draft.
 
 export const EMPTY_TOUR = {
@@ -133,21 +134,22 @@ export function remainingText(tour, stops) {
   return left > 0 ? kgText(left) : ''
 }
 
-// The backend groups the mills' load by UTC day
-export const utcDay = (instant) => new Date(instant).toISOString().slice(0, 10)
-
-// Kilograms already promised to each mill that day: { millId: kg }. Drafts and cancelled tours reserve nothing
+// Kilograms already promised to each mill that day: { millId: kg }. Drafts and cancelled tours reserve nothing.
+// A tour counts for its departure day in Tunis, as in the backend (CollectionTourService.tourDay).
+// limits: what each mill said it can take that day ({ millId: kg }, from loadMillLimits); kept off the kg entries
 const RESERVING = ['CONFIRMED', 'IN_PROGRESS', 'COMPLETED']
-export function bookedByMill(tours, day) {
+export function bookedByMill(tours, day, limits = {}) {
   const booked = {}
   for (const tour of tours) {
-    if (!RESERVING.includes(tour.status) || !tour.plannedStartTime || utcDay(tour.plannedStartTime) !== day) continue
+    if (!RESERVING.includes(tour.status) || !tour.plannedStartTime || tunisDay(tour.plannedStartTime) !== day) continue
     for (const { oilMillId, allocatedQuantityKg } of tour.dropOffs) booked[oilMillId] = (booked[oilMillId] ?? 0) + allocatedQuantityKg
   }
-  return booked
+  return Object.defineProperty(booked, 'limits', { value: limits })
 }
 
-export const millLeftKg = (mill, booked) => Math.max(0, mill.dailyCapacityKg - (booked[mill.id] ?? 0))
+// The most a mill takes that day: its own figure, else its maximum
+export const millLimitKg = (mill, booked) => booked?.limits?.[mill.id] ?? mill.dailyCapacityKg
+export const millLeftKg = (mill, booked) => Math.max(0, millLimitKg(mill, booked) - (booked[mill.id] ?? 0))
 
 export function binCapacityKg(equipment) {
   return equipment.filter(({ type }) => type === 'BIN').reduce((sum, { capacityKg }) => sum + (capacityKg ?? 0), 0)

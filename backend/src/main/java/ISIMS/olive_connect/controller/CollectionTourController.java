@@ -40,6 +40,7 @@ public class CollectionTourController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('COLLECTION_MANAGER')")
     public ResponseEntity<CollectionTourResponse> createTour(
             @Valid @RequestBody CreateCollectionTourRequest request,
             Authentication authentication) {
@@ -59,6 +60,7 @@ public class CollectionTourController {
     }
 
     @PutMapping("/{id}/stops")
+    @PreAuthorize("hasRole('COLLECTION_MANAGER')")
     public ResponseEntity<CollectionTourResponse> updateStops(
             @PathVariable String id,
             @Valid @RequestBody UpdateTourStopsRequest request) {
@@ -66,6 +68,7 @@ public class CollectionTourController {
     }
 
     @PutMapping("/{id}/drop-offs")
+    @PreAuthorize("hasRole('COLLECTION_MANAGER')")
     public ResponseEntity<CollectionTourResponse> updateDropOffs(
             @PathVariable String id,
             @Valid @RequestBody UpdateTourDropOffsRequest request) {
@@ -73,6 +76,7 @@ public class CollectionTourController {
     }
 
     @PutMapping("/{id}/resources")
+    @PreAuthorize("hasRole('COLLECTION_MANAGER')")
     public ResponseEntity<CollectionTourResponse> assignResources(
             @PathVariable String id,
             @Valid @RequestBody AssignTourResourcesRequest request) {
@@ -80,6 +84,7 @@ public class CollectionTourController {
     }
 
     @PatchMapping("/{id}/team-leader")
+    @PreAuthorize("hasRole('COLLECTION_MANAGER')")
     public ResponseEntity<CollectionTourResponse> updateTeamLeader(
             @PathVariable String id,
             @Valid @RequestBody UpdateTourTeamLeaderRequest request) {
@@ -92,22 +97,26 @@ public class CollectionTourController {
     }
 
     @PostMapping("/{id}/recalculate")
+    @PreAuthorize("hasRole('COLLECTION_MANAGER')")
     public ResponseEntity<CollectionTourResponse> recalculateTour(@PathVariable String id) {
         return ResponseEntity.ok(tourService.recalculateTour(id));
     }
 
     @PostMapping("/{id}/confirm")
+    @PreAuthorize("hasRole('COLLECTION_MANAGER')")
     public ResponseEntity<CollectionTourResponse> confirmTour(@PathVariable String id) {
         return ResponseEntity.ok(tourService.confirmTour(id));
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('COLLECTION_MANAGER')")
     public ResponseEntity<Void> deleteDraft(@PathVariable String id) {
         tourService.deleteDraft(id);
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/{id}/cancel")
+    @PreAuthorize("hasRole('COLLECTION_MANAGER')")
     public ResponseEntity<CollectionTourResponse> cancelTour(
             @PathVariable String id,
             @Valid @RequestBody(required = false) CancelTourRequest request) {

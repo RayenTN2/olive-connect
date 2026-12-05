@@ -1,0 +1,28 @@
+/* The administrator's space (desktop only, like the other staff spaces) */
+.admin-lead { max-width: 80ch; margin-top: 8px; font-size: 14px; }
+.row-actions { white-space: nowrap; text-align: right; }
+.row-actions > * + * { margin-left: 4px; }
+.cell-note { display: block; font-size: 12px; }
+.button.small { height: 34px; padding: 0 14px; font-size: 14px; }
+
+.admin-todos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 20px; }
+.admin-todo { display: grid; gap: 2px; padding: 16px 18px; border-radius: 18px; background: var(--surface); box-shadow: var(--shadow); color: var(--soft); font-size: 14px; text-decoration: none; transition: transform .15s var(--ease); }
+.admin-todo:hover { transform: translateY(-2px); }
+.admin-todo .count-number { color: var(--ink); font-size: 28px; font-weight: 600; letter-spacing: -.02em; }
+.admin-todo.active { background: var(--amber-tint); color: var(--amber); }
+.admin-todo.active .count-number { color: var(--amber); }
+.admin-roles { max-width: 560px; margin-top: 18px; }
+.admin-roles dd a, .admin-roles .block-head a { color: var(--olive); font-weight: 600; text-decoration: none; }
+.admin-roles a:hover { text-decoration: underline; }
+.page > .leaving { margin: 14px 0 0; }
+
+/* Imports: a failed import is an alert */
+.tour-status.FAILED { background: var(--danger-tint); color: var(--danger); }
+.import-details { margin-top: 18px; }
+.import-rejections { width: 100%; border-collapse: collapse; font-size: 14px; }
+.import-rejections :is(th, td) { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; }
+.import-sources { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 16px 0 18px; }
+.import-sources .block { margin: 0; }
+.import-sources h2 { margin: 0 0 6px; font-size: 17px; }
+.import-sources p { margin: 0 0 12px; font-size: 14px; }
+.import-actions { display: flex; flex-wrap: wrap; gap: 6px; }

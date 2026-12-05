@@ -3,6 +3,7 @@ import { formatDate, formatKg, formatNumber, maturityOf, PRIORITIES, REQUEST_TYP
 import { canAddStop } from '../../planning/tour.js'
 import OrchardReports from './OrchardReports.jsx'
 import StateBadge from './StateBadge.jsx'
+import { OrchardWeather } from './WeatherDays.jsx'
 
 function Fact({ term, children }) {
   return <div><dt>{term}</dt><dd>{children}</dd></div>
@@ -54,6 +55,8 @@ export default function OrchardPanel({ row, inTour, locked, onAdd, onRemove, onC
         {row.areaHectares != null && <Fact term="Surface">{formatNumber(row.areaHectares)} ha</Fact>}
         {row.treeCount != null && <Fact term="Oliviers">{formatNumber(row.treeCount)}</Fact>}
       </dl>
+
+      <OrchardWeather orchardId={row.id} />
 
       <OrchardReports orchardId={row.id} />
     </div>

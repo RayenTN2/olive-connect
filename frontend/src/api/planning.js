@@ -28,3 +28,5 @@ export const updateProblemStatus = (id, status) => request(`/api/problem-reports
 export const getAllMaturityReports = () => request('/api/maturity-reports')
 export const getOilMills = () => request('/api/oil-mills')
 export const getOilMill = (id) => request(`/api/oil-mills/${encodeURIComponent(id)}`)
+// Every mill's own figure for one day (2026-12-03): { millId: kg }; a mill left out takes up to its maximum
+export const getMillCapacities = (day) => request(`/api/oil-mills/capacity?${new URLSearchParams({ day })}`)

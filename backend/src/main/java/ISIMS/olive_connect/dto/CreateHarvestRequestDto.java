@@ -20,6 +20,8 @@ public class CreateHarvestRequestDto {
     @FutureOrPresent(message = "Preferred date cannot be in the past")
     private LocalDate preferredDate;
 
+    // Bins, workers, harvest time and mill loads of a tour all start from it
+    @NotNull(message = "Estimated quantity is required")
     @Positive(message = "Estimated quantity must be greater than 0")
     private Double estimatedQuantityKg;
 

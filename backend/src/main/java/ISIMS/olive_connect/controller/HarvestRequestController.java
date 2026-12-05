@@ -63,7 +63,7 @@ public class HarvestRequestController {
     }
 
     @PatchMapping("/{id}/review")
-    @PreAuthorize("hasAnyRole('COLLECTION_MANAGER', 'ADMIN')")
+    @PreAuthorize("hasRole('COLLECTION_MANAGER')")
     public ResponseEntity<HarvestRequestResponse> reviewHarvestRequest(
             @PathVariable String id,
             @Valid @RequestBody ReviewHarvestRequestDto request,

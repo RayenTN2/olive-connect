@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getMaturityHistory, getProblems } from '../../api/planning.js'
 import { loadErrorMessage } from '../../auth/messages.js'
-import { formatInstant, isOpenProblem, maturityOf, PROBLEMS } from '../../planning/labels.js'
+import { formatInstant, isOpenProblem, maturityOf, PROBLEMS, reportSource } from '../../planning/labels.js'
 
 function Report({ title, date, text }) {
   return (
@@ -43,7 +43,7 @@ export default function OrchardReports({ orchardId }) {
             <Report key={report.id} title={<strong className="urgent">{PROBLEMS[report.problemType] ?? PROBLEMS.OTHER}</strong>} date={report.reportedAt} text={report.description} />
           ))}
           {reports.maturity.slice(0, 5).map((report) => (
-            <Report key={report.id} title={`Maturité : ${maturityOf(report.maturityLevel).label.toLowerCase()}`} date={report.reportedAt} text={report.notes} />
+            <Report key={report.id} title={`Maturité : ${maturityOf(report.maturityLevel).label.toLowerCase()} (${reportSource(report).toLowerCase()})`} date={report.reportedAt} text={report.notes} />
           ))}
         </ul>
       )}

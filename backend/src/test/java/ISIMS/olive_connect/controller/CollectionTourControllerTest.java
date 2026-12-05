@@ -74,8 +74,10 @@ class CollectionTourControllerTest {
 
     @Test
     @WithMockUser(roles = "ADMIN")
-    void admin_isAllowed() throws Exception {
-        changeLeader("{\"teamLeaderId\":\"leila\"}").andExpect(status().isOk());
+    // The admin supervises: it reads, it does not change
+    void admin_cannotChangeATour() throws Exception {
+        changeLeader("{\"teamLeaderId\":\"leila\"}").andExpect(status().isForbidden());
+        verifyNoInteractions(tourService);
     }
 
     @Test
@@ -124,8 +126,9 @@ class CollectionTourControllerTest {
 
     @Test
     @WithMockUser(roles = "ADMIN")
-    void delete_admin_returnsNoContent() throws Exception {
-        deleteTour().andExpect(status().isNoContent());
+    void delete_admin_isForbidden() throws Exception {
+        deleteTour().andExpect(status().isForbidden());
+        verifyNoInteractions(tourService);
     }
 
     @Test

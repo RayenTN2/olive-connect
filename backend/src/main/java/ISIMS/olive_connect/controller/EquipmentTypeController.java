@@ -30,6 +30,7 @@ public class EquipmentTypeController {
 
     // US-24: Add a custom equipment type
     @PostMapping
+    @PreAuthorize("hasRole('LOGISTICS_MANAGER')")
     public ResponseEntity<EquipmentTypeResponse> createType(@Valid @RequestBody CreateEquipmentTypeRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(equipmentTypeService.createType(request));
     }

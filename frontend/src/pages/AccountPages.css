@@ -1,0 +1,37 @@
+/* Sign-up and password reset: the sign-in page's layout, with longer forms */
+.account-page .login-intro, .account-page .login-work { --top: max(190px, 24vh); }
+.account-page h1 { max-width: 12ch; }
+.account-form { display: grid; gap: 12px; width: min(100%, 440px); }
+.account-form .button { width: 100%; margin-top: 4px; }
+.account-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+
+.account-field { display: grid; min-width: 0; padding: 9px 16px 8px; border: 1.5px solid var(--edge); border-radius: 15px; background: var(--surface); transition: border-color .15s, box-shadow .15s; }
+.account-field:focus-within { border-color: var(--olive); box-shadow: 0 0 0 4px var(--olive-ring); }
+.account-field:has([aria-invalid]) { border-color: var(--danger); }
+.account-field label { color: var(--soft); font-size: 13px; font-weight: 500; }
+.account-field:focus-within label { color: var(--olive); }
+.account-field:has([aria-invalid]) label { color: var(--danger); }
+.account-field input { width: 100%; min-width: 0; height: 28px; padding: 0; border: 0; outline: 0; background: none; color: var(--ink); font: inherit; font-size: 16px; }
+.account-field input:-webkit-autofill { -webkit-box-shadow: 0 0 0 40px #fff inset; -webkit-text-fill-color: var(--ink); }
+.account-field .code-input { height: 40px; font-size: 26px; font-weight: 600; letter-spacing: .35em; font-variant-numeric: tabular-nums; }
+.account-note { font-size: 12px; color: var(--soft); }
+.account-note.bad { color: var(--danger); font-weight: 600; }
+
+.account-check { display: inline-flex; align-items: center; gap: 8px; width: fit-content; color: var(--soft); font-size: 14px; cursor: pointer; }
+.account-check input { width: 18px; height: 18px; }
+.account-sent { color: var(--soft); font-size: 15px; overflow-wrap: anywhere; }
+.account-sent strong { color: var(--ink); }
+.account-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; color: var(--soft); font-size: 14px; }
+.link-button { padding: 4px 0; border: 0; background: none; color: var(--olive); font: inherit; font-weight: 600; cursor: pointer; text-underline-offset: 3px; }
+.link-button:hover { text-decoration: underline; }
+.account-back { margin-top: 28px; font-size: 14px; }
+.account-back a, .login-links a { color: var(--olive); font-weight: 600; text-underline-offset: 3px; }
+.account-done { display: grid; justify-items: start; gap: 12px; max-width: 440px; }
+.account-done h2 { font-size: 22px; font-weight: 600; letter-spacing: -.02em; }
+.account-done p { color: var(--soft); font-size: 16px; }
+.account-done .button { display: inline-flex; align-items: center; width: auto; text-decoration: none; }
+
+@media (max-width: 760px) {
+  .account-pair { grid-template-columns: minmax(0, 1fr); }
+  .account-page .login-intro, .account-page .login-work { --top: 0; }
+}

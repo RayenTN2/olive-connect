@@ -69,3 +69,8 @@
 .button.secondary { border: 1px solid var(--edge); background: var(--surface); color: var(--ink); box-shadow: none; }
 .button.secondary:not([aria-disabled=true]):hover { background: var(--wash); }
 
+
+/* Forecasts (Open-Meteo, credited under each list) */
+.weather-credit { margin-top: 8px; font-size: 12px; }
+.weather-credit a { color: inherit; }
+.weather-days dd { text-align: right; }

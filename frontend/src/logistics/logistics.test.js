@@ -122,3 +122,32 @@ describe('saving', () => {
     expect(logisticsError({ status: 403, message: 'Access Denied' })).toContain('compte')
   })
 })
+
+describe('mill form', async () => {
+  const { checkMill, millBody, millError, millValues, sameMill } = await import('./mills.js')
+  const mill = { id: 'm1', name: 'Huilerie Centrale', address: null, latitude: 34.74, longitude: 10.76, dailyCapacityKg: 5000, active: true }
+  const typed = { name: ' Huilerie Centrale ', address: '  ', capacity: '5000', latitude: '34.74', longitude: '10.76' }
+
+  it('builds the backend body: trimmed name, blank address as null, French decimals', () => {
+    expect(millBody(typed)).toEqual({ name: 'Huilerie Centrale', address: null, latitude: 34.74, longitude: 10.76, dailyCapacityKg: 5000 })
+    expect(millBody({ ...typed, capacity: '2500,5' }).dailyCapacityKg).toBe(2500.5)
+  })
+
+  it('refuses what OilMillRequest refuses', () => {
+    expect(checkMill(typed)).toEqual({})
+    expect(Object.keys(checkMill({ name: ' ', address: 'x'.repeat(256), capacity: '0', latitude: '', longitude: '10' })).sort())
+      .toEqual(['address', 'capacity', 'location', 'name'])
+  })
+
+  it('finds the saved mill after a lost answer, and reopens a mill as it is', () => {
+    expect(sameMill(millBody(typed))(mill)).toBe(true)
+    expect(sameMill({ ...millBody(typed), dailyCapacityKg: 4000 })(mill)).toBe(false)
+    expect(millBody(millValues(mill))).toEqual(millBody(typed))
+  })
+
+  it('says a duplicate name in French, whichever check caught it', () => {
+    expect(millError({ status: 400, message: 'An oil mill with this name already exists: Huilerie' })).toBe('Un pressoir porte déjà ce nom.')
+    expect(millError({ status: 400, message: 'This value is already in use.' })).toBe('Un pressoir porte déjà ce nom.')
+    expect(millError({ status: 403, message: '' })).toBe('Votre compte ne peut pas faire cette action.')
+  })
+})

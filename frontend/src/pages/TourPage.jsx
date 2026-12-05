@@ -1,3 +1,4 @@
+import { remainingRoute } from '../planning/progress.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { cancelTour, changeTeamLeader, confirmTour, deleteTour, getActiveOilMills, getTour } from '../api/planning.js'
@@ -50,7 +51,7 @@ function Tour({ id }) {
   const places = useMemo(() => {
     if (!tour) return null
     const located = ({ latitude, longitude }) => latitude != null && longitude != null
-    const line = tour.routeGeometry ?? []
+    const line = remainingRoute(tour) // the part already travelled is not drawn
     return {
       rows: tour.stops.map((stop) => ({ id: stop.orchardId, name: stop.orchardName, position: located(stop) ? [stop.latitude, stop.longitude] : null, harvest: null })),
       mills: tour.dropOffs.map((item) => ({ id: item.oilMillId, name: item.oilMillName, latitude: item.latitude, longitude: item.longitude })),

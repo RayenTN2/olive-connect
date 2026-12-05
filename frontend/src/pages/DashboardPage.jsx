@@ -4,7 +4,7 @@ import Bars from '../components/Bars.jsx'
 import PageLoading from '../components/PageLoading.jsx'
 import { coming, countDrafts, countLateDrafts, countPending, countReady, countToExamine, countUrgent, millLoads } from '../planning/dashboard.js'
 import { formatKg, formatLongDay, formatTime, TOUR_STATUSES } from '../planning/labels.js'
-import { loadMills, loadOrchards, loadProblems, loadRequests, loadTours } from '../planning/loaders.js'
+import { loadMillLimits, loadMills, loadOrchards, loadProblems, loadRequests, loadTours } from '../planning/loaders.js'
 import { buildRows } from '../planning/orchards.js'
 import { tunisDay } from '../planning/tours.js'
 import { useLoad, useReady } from '../planning/useLoad.js'
@@ -94,6 +94,7 @@ export default function DashboardPage() {
   const today = tunisDay(now)
   const [chosenDay, setChosenDay] = useState(null)
   const millDay = chosenDay || today
+  const limits = useLoad(millDay, loadMillLimits)
 
   function refresh() {
     setNow(Date.now())
@@ -141,8 +142,8 @@ export default function DashboardPage() {
                 const active = mills.data.filter((mill) => mill.active)
                 if (active.length === 0) return <p className="muted">Aucun pressoir actif.</p>
                 return (
-                  <Bars rows={millLoads(active, tours.data, millDay).map(({ mill, kg, share, level }) => ({
-                    key: mill.id, label: mill.name, value: kg, max: mill.dailyCapacityKg, color: LEVELS[level].color, text: `${formatKg(kg)} sur ${formatKg(mill.dailyCapacityKg)}`, to: `/pressoirs/${encodeURIComponent(mill.id)}`,
+                  <Bars rows={millLoads(active, tours.data, millDay, limits.data ?? {}).map(({ mill, kg, limit, share, level }) => ({
+                    key: mill.id, label: mill.name, value: kg, max: limit, color: LEVELS[level].color, text: `${formatKg(kg)} sur ${formatKg(limit)}`, to: `/pressoirs/${encodeURIComponent(mill.id)}`,
                     note: LEVELS[level].text && `${LEVELS[level].text}${Number.isFinite(share) ? `, ${Math.round(share * 100)} %` : ''}`,
                   }))} />
                 )

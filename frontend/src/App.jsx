@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 import { matchPath, Navigate, Outlet, Route, Routes } from 'react-router'
 import { useAuth } from './auth/AuthContext.jsx'
-import { canLeadTours, canManageResources, canPlan } from './auth/roles.js'
+import { canAdminister, canFarm, canLeadTours, canManageResources, canPlan, canRunMill } from './auth/roles.js'
 import AppShell from './components/AppShell.jsx'
 import PageLoading from './components/PageLoading.jsx'
 import { NotificationsProvider } from './notifications/NotificationsContext.jsx'
 import { PlanningProvider } from './planning/PlanningContext.jsx'
 import LoginPage from './pages/LoginPage.jsx'
+import RegisterPage from './pages/RegisterPage.jsx'
+import ResetPasswordPage from './pages/ResetPasswordPage.jsx'
 import SignedInPage from './pages/SignedInPage.jsx'
 
 // Loaded on demand so the login page doesn't carry the map library
@@ -30,19 +32,43 @@ const LOGISTICS_PAGES = {
   '/logistique/ouvriers/:id': () => import('./pages/logistics/WorkerPage.jsx'),
   '/logistique/equipements': () => import('./pages/logistics/EquipmentPage.jsx'),
   '/logistique/equipements/:id': () => import('./pages/logistics/EquipmentItemPage.jsx'),
+  '/logistique/pressoirs': () => import('./pages/logistics/LogisticsMillsPage.jsx'),
+  '/logistique/pressoirs/:id': () => import('./pages/logistics/LogisticsMillPage.jsx'),
 }
 const TEAM_LEADER_PAGES = {
   '/chef-equipe/tournees': () => import('./pages/teamLeader/TeamLeaderToursPage.jsx'),
   '/chef-equipe/tournees/:id': () => import('./pages/teamLeader/TeamLeaderTourPage.jsx'),
 }
+const FARMER_PAGES = {
+  '/agriculteur': () => import('./pages/farmer/FarmerHomePage.jsx'),
+  '/agriculteur/vergers': () => import('./pages/farmer/OrchardsPage.jsx'),
+  '/agriculteur/vergers/:id': () => import('./pages/farmer/OrchardPage.jsx'),
+  '/agriculteur/demandes': () => import('./pages/farmer/FarmerRequestsPage.jsx'),
+  '/agriculteur/demandes/:id': () => import('./pages/farmer/FarmerRequestPage.jsx'),
+  '/agriculteur/signalements': () => import('./pages/farmer/FarmerReportsPage.jsx'),
+}
+const PRESSROOM_PAGES = {
+  '/pressoir': () => import('./pages/pressroom/PressroomHomePage.jsx'),
+  '/pressoir/livraisons': () => import('./pages/pressroom/DeliveriesPage.jsx'),
+  '/pressoir/capacite': () => import('./pages/pressroom/CapacityPage.jsx'),
+}
+const ADMIN_PAGES = {
+  '/admin': () => import('./pages/admin/AdminHomePage.jsx'),
+  '/admin/comptes': () => import('./pages/admin/AccountsPage.jsx'),
+  '/admin/inscriptions': () => import('./pages/admin/SignupsPage.jsx'),
+  '/admin/imports': () => import('./pages/admin/ImportsPage.jsx'),
+}
 const COMMON_PAGES = {
   '/notifications': () => import('./pages/NotificationsPage.jsx'),
 }
-const PAGES = { ...PLANNING_PAGES, ...LOGISTICS_PAGES, ...TEAM_LEADER_PAGES, ...COMMON_PAGES }
+const PAGES = { ...PLANNING_PAGES, ...LOGISTICS_PAGES, ...TEAM_LEADER_PAGES, ...FARMER_PAGES, ...PRESSROOM_PAGES, ...ADMIN_PAGES, ...COMMON_PAGES }
 const pagesFor = (role) => Object.keys({
   ...(canPlan(role) && PLANNING_PAGES),
   ...(canManageResources(role) && LOGISTICS_PAGES),
   ...(canLeadTours(role) && TEAM_LEADER_PAGES),
+  ...(canFarm(role) && FARMER_PAGES),
+  ...(canRunMill(role) && PRESSROOM_PAGES),
+  ...(canAdminister(role) && ADMIN_PAGES),
   ...(role && COMMON_PAGES),
 })
 const loaded = {} // path → page already fetched
@@ -99,11 +125,16 @@ export default function App() {
   if (planner) home = <Navigate to="/tableau-de-bord" replace />
   else if (canManageResources(role)) home = <Navigate to="/logistique/tableau-de-bord" replace />
   else if (canLeadTours(role)) home = <Navigate to="/chef-equipe/tournees" replace />
+  else if (canFarm(role)) home = <Navigate to="/agriculteur" replace />
+  else if (canRunMill(role)) home = <Navigate to="/pressoir" replace />
+  else if (canAdminister(role)) home = <Navigate to="/admin" replace />
   else if (signedIn) home = <SignedInPage />
 
   const pages = (
     <Routes>
       <Route path="/connexion" element={signedIn ? <Navigate to="/" replace /> : <LoginPage />} />
+      <Route path="/inscription" element={signedIn ? <Navigate to="/" replace /> : <RegisterPage />} />
+      <Route path="/mot-de-passe-oublie" element={signedIn ? <Navigate to="/" replace /> : <ResetPasswordPage />} />
       {paths.length > 0 && <Route element={<Layout />}>{paths.map((path) => <Route key={path} path={path} element={<Page key={path} path={path} />} />)}</Route>}
       {canManageResources(role) && <Route path="/logistique" element={<Navigate to="/logistique/tableau-de-bord" replace />} />}
       {canLeadTours(role) && <Route path="/chef-equipe" element={<Navigate to="/chef-equipe/tournees" replace />} />}

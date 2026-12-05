@@ -1,0 +1,18 @@
+/* A small map in a card or a form window */
+.place-map { position: relative; height: 360px; border-radius: 18px; overflow: hidden; background: var(--grey-tint); }
+.place-map.small { height: 220px; }
+.place-map-canvas { width: 100%; height: 100%; }
+.place-map-note { position: absolute; z-index: 500; left: 10px; right: 10px; bottom: 10px; padding: 8px 12px; border-radius: 12px; background: var(--amber-tint); color: var(--amber); font-size: 13px; }
+.orchard-marker, .orchard-marker svg { background: none; border: 0; }
+.mill-marker, .mill-marker svg { background: none; border: 0; }
+
+/* A place chosen in a form window */
+.place-field { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.place-field legend { padding: 0; margin-bottom: 8px; color: var(--soft); font-size: 13px; font-weight: 500; }
+.place-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; font-size: 13px; }
+.place-tools .button-quiet { height: 40px; margin-left: -10px; color: var(--olive); font-weight: 600; }
+.place-tools .button-quiet svg { width: 20px; height: 20px; }
+.place-tools .button-quiet[aria-invalid=true] { border-color: var(--danger); }
+.place-field .field-hint { margin: 0; }
+.window .place-map.small { height: 230px; border-radius: 15px; }
+.window .leaflet-container { cursor: crosshair; }

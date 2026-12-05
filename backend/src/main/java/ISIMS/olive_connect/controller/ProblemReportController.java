@@ -58,7 +58,7 @@ public class ProblemReportController {
     }
 
     @PatchMapping("/{id}/status")
-    @PreAuthorize("hasAnyRole('COLLECTION_MANAGER', 'ADMIN')")
+    @PreAuthorize("hasRole('COLLECTION_MANAGER')")
     public ResponseEntity<ProblemReportResponse> updateStatus(
             @PathVariable String id,
             @Valid @RequestBody UpdateProblemStatusRequest request) {

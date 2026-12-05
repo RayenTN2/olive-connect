@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
-import { NavLink, useLocation } from 'react-router'
+import { NavLink } from 'react-router'
 import { useAuth } from '../auth/AuthContext.jsx'
-import { canLeadTours, canManageResources, canPlan, roleLabel } from '../auth/roles.js'
+import { canFarm, roleLabel } from '../auth/roles.js'
 import { useNotifications } from '../notifications/NotificationsContext.jsx'
 import { retryStale, staleIds, subscribe } from '../planning/cache.js'
 import { usePlanning } from '../planning/PlanningContext.jsx'
@@ -24,12 +24,28 @@ const LOGISTICS_PAGES = [
   { path: '/logistique/calendrier', label: 'Calendrier', icon: 'M3 4.5h14V17H3Zm0 4h14M6.5 2.5v4m7-4v4' },
   { path: '/logistique/ouvriers', label: 'Ouvriers', icon: PLANNING_PAGES[5].icon },
   { path: '/logistique/equipements', label: 'Équipements', icon: 'M2.5 12.5h3m5 0h3V8h-3L9 3.5H4.5v9M13.5 8h2.5v2M4.5 16.8a2.4 2.4 0 1 0 0-4.8 2.4 2.4 0 0 0 0 4.8Zm10.5 0a3.4 3.4 0 1 0 0-6.8 3.4 3.4 0 0 0 0 6.8Z' },
+  { path: '/logistique/pressoirs', label: 'Pressoirs', icon: PLANNING_PAGES[6].icon },
 ]
 const TEAM_LEADER_PAGES = [
   { path: '/chef-equipe/tournees', label: 'Mes tournées', icon: PLANNING_PAGES[3].icon },
 ]
-// The administrator has both spaces
-const SWITCH_ICON = 'M3 7h13m-3-3 3 3-3 3M17 13H4m3-3-3 3 3 3'
+const FARMER_PAGES = [
+  { path: '/agriculteur', label: 'Accueil', icon: 'M3 9.5 10 3.5l7 6V17h-4.5v-5h-5v5H3Z', end: true },
+  { path: '/agriculteur/vergers', label: 'Vergers', icon: 'M10 17.5v-6m0 0c-3.3 0-5.5-2.2-5.5-5S6.7 2.5 10 2.5s5.5 1.7 5.5 4-2.2 5-5.5 5Zm-3 6h6' },
+  { path: '/agriculteur/demandes', label: 'Demandes', icon: PLANNING_PAGES[2].icon },
+  { path: '/agriculteur/signalements', label: 'Signalements', icon: PLANNING_PAGES[4].icon },
+]
+const PRESSROOM_PAGES = [
+  { path: '/pressoir', label: 'Accueil', icon: 'M3 9.5 10 3.5l7 6V17h-4.5v-5h-5v5H3Z', end: true },
+  { path: '/pressoir/livraisons', label: 'Livraisons', icon: PLANNING_PAGES[3].icon },
+  { path: '/pressoir/capacite', label: 'Capacité', icon: 'M3 17V8l4.5 3V8l4.5 3V4h5v13Zm3.5-3.5h1m3.5 0h1' },
+]
+const ADMIN_PAGES = [
+  { path: '/admin', label: 'Tableau de bord', icon: DASHBOARD, end: true },
+  { path: '/admin/comptes', label: 'Comptes', icon: PLANNING_PAGES[5].icon },
+  { path: '/admin/inscriptions', label: 'Inscriptions', icon: 'M10 9.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-6 7.5c0-3.3 2.4-5.5 6-5.5M13 14.5l2 2 3.5-4' },
+  { path: '/admin/imports', label: 'Imports', icon: 'M10 3v9m-3.5-3.5L10 12l3.5-3.5M4 13v3h12v-3' },
+]
 const BELL_ICON = 'M10 3a4.5 4.5 0 0 0-4.5 4.5c0 3.2-1.3 4.5-2 5.2h13c-.7-.7-2-2-2-5.2A4.5 4.5 0 0 0 10 3Zm-1.8 12a2 2 0 0 0 3.6 0'
 
 function StaleNotice() {
@@ -42,30 +58,20 @@ export default function AppShell({ children }) {
   const { user, logout } = useAuth()
   const { unreadCount } = useNotifications()
   const tour = usePlanning()?.tour // no planning for the Logistics Manager
-  const isTeamLeader = canLeadTours(user.role)
-  const isPlanner = canPlan(user.role)
-  const isLogistics = canManageResources(user.role)
-  const both = isPlanner && isLogistics
-  const inLogistics = useLocation().pathname.startsWith('/logistique') || (!isPlanner && !isTeamLeader && isLogistics)
-  const spacePages = isTeamLeader
-    ? TEAM_LEADER_PAGES
-    : inLogistics
-      ? LOGISTICS_PAGES
-      : isPlanner
-        ? PLANNING_PAGES
-        : []
+  const isFarmer = canFarm(user.role)
+  // One role, one space
+  const SPACES = { FARMER: FARMER_PAGES, MILL_MANAGER: PRESSROOM_PAGES, TEAM_LEADER: TEAM_LEADER_PAGES, LOGISTICS_MANAGER: LOGISTICS_PAGES, COLLECTION_MANAGER: PLANNING_PAGES, ADMIN: ADMIN_PAGES }
   const pages = [
-    ...spacePages,
-    ...(both ? [inLogistics ? { path: '/tableau-de-bord', label: 'Espace collecte', icon: SWITCH_ICON } : { path: '/logistique/tableau-de-bord', label: 'Espace logistique', icon: SWITCH_ICON }] : []),
+    ...(SPACES[user.role] ?? []),
     { path: '/notifications', label: 'Notifications', icon: BELL_ICON, badge: unreadCount },
   ]
   return (
-    <div className="shell">
+    <div className={isFarmer ? 'shell phone-ready' : 'shell'}>
       <header className="menu">
         <Brand />
         <nav aria-label="Navigation principale">
-          {pages.map(({ path, label, icon, badge }) => (
-            <NavLink key={path} to={path}>
+          {pages.map(({ path, label, icon, badge, end }) => (
+            <NavLink key={path} to={path} end={end}>
               <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true"><path d={icon} /></svg>
               <span>{label}</span>
               {path === '/planification' && tour && <span className="unsaved"><span className="visually-hidden">, tournée non enregistrée</span></span>}

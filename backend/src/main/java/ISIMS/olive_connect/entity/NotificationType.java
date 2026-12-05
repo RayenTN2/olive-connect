@@ -12,6 +12,17 @@ public enum NotificationType {
     HARVEST_STARTED,
     HARVEST_COMPLETED,
     HARVEST_SKIPPED,
+    // For the Collection Manager, while a tour runs
+    STOP_STARTED,
+    STOP_COMPLETED,
+    STOP_SKIPPED,
+    STOP_QUANTITY_RECORDED,
+    MILL_ARRIVED,
+    MILL_DELIVERED,
+    // From the mill manager
+    MILL_RECEIVED,
+    MILL_REJECTED,
+    MILL_CAPACITY_LOWERED,
     FIELD_ALERT_CREATED,
     FIELD_ALERT_UPDATED
 }

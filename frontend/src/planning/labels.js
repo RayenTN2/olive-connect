@@ -21,6 +21,9 @@ export const MATURITIES = {
 const UNKNOWN_MATURITY = { label: 'Non renseignée', color: '#8d8f89' }
 export const maturityOf = (level) => MATURITIES[level] ?? UNKNOWN_MATURITY
 
+// Who gave a maturity level (entity/ReportSource); older reports have no source: the farmer
+export const reportSource = (report) => (report.source === 'SENSOR' ? `Capteur ${report.sensorId ?? ''}`.trim() : 'Agriculteur')
+
 export const REQUEST_TYPES = { PLANNED: 'Planifiée', URGENT: 'Urgente' }
 
 export const PRIORITIES = {

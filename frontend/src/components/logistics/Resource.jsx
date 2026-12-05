@@ -7,14 +7,15 @@ import { formatInstant, formatTime, TOUR_STATUSES } from '../../planning/labels.
 import { useLoad } from '../../planning/useLoad.js'
 import { Ask, LoadError, Skeleton } from './parts.jsx'
 
-// Deactivating never deletes: it only keeps the resource out of new tours
-export function ActiveSwitch({ kind, item, read, name, onDone }) {
+// Deactivating never deletes: it only keeps the resource out of new tours.
+// send(active): how to switch it (mills use their own route); warning: what deactivating does
+export function ActiveSwitch({ kind, item, read, name, onDone, send = (active) => setResourceActive(kind, item.id, active), warning, explain }) {
   const [asking, setAsking] = useState(false)
-  const run = useRun()
+  const run = useRun(explain)
 
   const change = (active) => run.run(async () => {
     try {
-      onDone(await saveChange({ base: item, read, send: () => setResourceActive(kind, item.id, active), matches: (after) => after.active === active }), active ? 'Réactivé.' : 'Désactivé.')
+      onDone(await saveChange({ base: item, read, send: () => send(active), matches: (after) => after.active === active }), active ? 'Réactivé.' : 'Désactivé.')
     } catch (failure) {
       if (failure.current) onDone(failure.current, '')
       throw failure
@@ -27,7 +28,7 @@ export function ActiveSwitch({ kind, item, read, name, onDone }) {
       {run.error && <p className="urgent" role="alert">{run.error}</p>}
       {asking && item.active ? (
         <Ask label="Désactiver" danger busy={run.busy} onConfirm={() => change(false)} onCancel={() => setAsking(false)}>
-          <p>« {name} » ne pourra plus être choisi pour une tournée. L’historique est conservé et vous pourrez réactiver.</p>
+          <p>{warning ?? `« ${name} » ne pourra plus être choisi pour une tournée. L’historique est conservé et vous pourrez réactiver.`}</p>
         </Ask>
       ) : item.active
         ? <button className="button-quiet danger" type="button" onClick={() => setAsking(true)}>Désactiver</button>

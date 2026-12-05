@@ -27,14 +27,29 @@ export function canEnter(role, spaceRole) {
   return role === spaceRole || (role === 'ADMIN' && spaceRole in ROLE_SPACES)
 }
 
-// Same roles as the backend's /api/logistics endpoints
+// Same role as the backend's /api/logistics write endpoints (the admin only reads them)
 export function canManageResources(role) {
-  return role === 'LOGISTICS_MANAGER' || role === 'ADMIN'
+  return role === 'LOGISTICS_MANAGER'
 }
 
-// Same roles as the backend's tour endpoints
+// Same role as the backend's tour write endpoints (the admin only reads them)
 export function canPlan(role) {
-  return role === 'COLLECTION_MANAGER' || role === 'ADMIN'
+  return role === 'COLLECTION_MANAGER'
+}
+
+// Same role as the backend's farmer endpoints (hasRole('FARMER'), no ADMIN)
+// The admin has its own space: it supervises the others through the backend's read endpoints, it does not operate
+export function canAdminister(role) {
+  return role === 'ADMIN'
+}
+
+export function canFarm(role) {
+  return role === 'FARMER'
+}
+
+// Same role as the backend's /api/pressroom (no ADMIN: an admin has no mill)
+export function canRunMill(role) {
+  return role === 'MILL_MANAGER'
 }
 
 export function canLeadTours(role) {

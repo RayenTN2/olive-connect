@@ -69,3 +69,9 @@
   .calendar :is(th, td) { padding-inline: 4px; }
   .entry { padding-inline: 6px; hyphens: auto; }
 }
+
+/* Mills: the table beside a map of them */
+.mills-layout { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.mills-layout .place-map { position: sticky; top: 0; height: min(520px, calc(100vh - 220px)); }
+.mill-note { margin-top: 10px; font-size: 13px; }
+@media (max-width: 1100px) { .mills-layout { grid-template-columns: minmax(0, 1fr); } .mills-layout .place-map { position: relative; height: 320px; } }
