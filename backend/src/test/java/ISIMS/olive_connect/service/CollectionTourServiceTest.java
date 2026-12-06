@@ -264,6 +264,83 @@ class CollectionTourServiceTest {
         assertEquals(EquipmentStatus.AVAILABLE, service.getEquipmentStatus("e1").getStatus());
     }
 
+    // --- a started tour follows the field: real start, and a late tour holds its resources to 17:00 Tunis ---
+
+    // 2026-12-07: 08:00Z is 09:00 in Tunis, 16:00Z is 17:00
+    private static CollectionTour started(String plannedStart, String estimatedEnd, String actualStart) {
+        CollectionTour tour = tour("S", CollectionTourStatus.IN_PROGRESS, plannedStart, estimatedEnd, List.of("w1"), List.of("e1"));
+        tour.setActualStartTime(actualStart != null ? Instant.parse(actualStart) : null);
+        return tour;
+    }
+
+    @Test
+    void window_onTimeTour_keepsItsPlannedEnd() {
+        Instant[] window = CollectionTourService.resolveTourWindow(
+                started("2026-12-07T08:00:00Z", "2026-12-07T11:00:00Z", "2026-12-07T08:05:00Z"), Instant.parse("2026-12-07T10:00:00Z"));
+
+        assertEquals(Instant.parse("2026-12-07T08:00:00Z"), window[0]);
+        assertEquals(Instant.parse("2026-12-07T11:00:00Z"), window[1]); // an afternoon tour can still take its resources
+    }
+
+    @Test
+    void window_earlyStart_beginsAtTheRealStart() {
+        Instant[] window = CollectionTourService.resolveTourWindow(
+                started("2026-12-07T08:00:00Z", "2026-12-07T11:00:00Z", "2026-12-07T07:30:00Z"), Instant.parse("2026-12-07T09:00:00Z"));
+
+        assertEquals(Instant.parse("2026-12-07T07:30:00Z"), window[0]);
+    }
+
+    @Test
+    void window_lateTour_holdsItsResourcesTo17hTunisThatDay() {
+        Instant[] window = CollectionTourService.resolveTourWindow(
+                started("2026-12-07T08:00:00Z", "2026-12-07T11:00:00Z", null), Instant.parse("2026-12-07T12:00:00Z"));
+
+        assertEquals(Instant.parse("2026-12-07T16:00:00Z"), window[1]);
+    }
+
+    @Test
+    void window_tourStillOpenAfter17h_isHeldJustPastNow_soTheNextDayStaysFree() {
+        Instant now = Instant.parse("2026-12-07T19:00:00Z");
+        Instant[] window = CollectionTourService.resolveTourWindow(started("2026-12-07T08:00:00Z", "2026-12-07T11:00:00Z", null), now);
+
+        assertTrue(window[1].isAfter(now));
+        assertTrue(window[1].isBefore(Instant.parse("2026-12-08T06:00:00Z")));
+    }
+
+    @Test
+    void window_confirmedTourNotStarted_isNeverStretched() {
+        CollectionTour confirmed = tour("C", CollectionTourStatus.CONFIRMED, "2026-12-07T08:00:00Z", "2026-12-07T11:00:00Z", List.of(), List.of());
+        confirmed.setActualStartTime(Instant.parse("2026-12-07T07:00:00Z"));
+
+        Instant[] window = CollectionTourService.resolveTourWindow(confirmed, Instant.parse("2026-12-07T12:00:00Z"));
+
+        assertEquals(Instant.parse("2026-12-07T08:00:00Z"), window[0]);
+        assertEquals(Instant.parse("2026-12-07T11:00:00Z"), window[1]);
+    }
+
+    @Test
+    void equipmentStatus_lateTourPastItsEstimatedEnd_isStillInUse() {
+        Instant now = Instant.now();
+        when(equipmentAvailabilityService.getCurrentStatus("e1"))
+                .thenReturn(new EquipmentStatusResponse("e1", EquipmentStatus.AVAILABLE, true));
+        when(tourRepository.findByStatusIn(CollectionTourService.RESOURCE_LOCKED_STATUSES)).thenReturn(List.of(
+                tour("Late", CollectionTourStatus.IN_PROGRESS, now.minusSeconds(4 * 3600).toString(), now.minusSeconds(3600).toString(), List.of(), List.of("e1"))));
+
+        assertEquals(EquipmentStatus.IN_USE, service.getEquipmentStatus("e1").getStatus());
+    }
+
+    @Test
+    void availableWorkers_aLateTourKeepsItsWorkers() {
+        Instant now = Instant.now();
+        Instant from = now;
+        Instant to = now.plusSeconds(30);
+        when(workerAvailabilityService.getAssignableWorkers(from, to)).thenReturn(List.of(workerResponse("w1"), workerResponse("w2")));
+        when(tourRepository.findByStatusIn(CollectionTourService.RESOURCE_LOCKED_STATUSES)).thenReturn(List.of(
+                tour("Late", CollectionTourStatus.IN_PROGRESS, now.minusSeconds(4 * 3600).toString(), now.minusSeconds(3600).toString(), List.of("w1"), List.of())));
+
+        assertEquals(List.of("w2"), service.getAvailableWorkers(from, to, null).stream().map(WorkerResponse::getId).toList());
+    }
+
     @Test
     void equipmentStatus_maintenanceOrUnavailable_winsOverInUse() {
         when(equipmentAvailabilityService.getCurrentStatus("e1"))
