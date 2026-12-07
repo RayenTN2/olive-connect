@@ -1,7 +1,7 @@
-:is(.tour-status.AVAILABLE, .count-card.AVAILABLE) { background: var(--green-tint); color: var(--green); }
-:is(.tour-status.IN_USE, .count-card.IN_USE, .count-card.TOUR) { background: var(--blue-tint); color: var(--blue-ink); }
-:is(.tour-status.UNAVAILABLE, .count-card.UNAVAILABLE) { background: var(--amber-tint); color: var(--amber); }
-:is(.tour-status.UNDER_MAINTENANCE, .count-card.UNDER_MAINTENANCE, .count-card.MAINTENANCE) { background: #efe6f3; color: #5f3377; }
+:is(.tour-status.AVAILABLE) { background: var(--green-tint); color: var(--green); }
+:is(.tour-status.IN_USE) { background: var(--blue-tint); color: var(--blue-ink); }
+:is(.tour-status.UNAVAILABLE) { background: var(--amber-tint); color: var(--amber); }
+:is(.tour-status.UNDER_MAINTENANCE) { background: #efe6f3; color: #5f3377; }
 .count-card.INACTIVE { background: var(--grey-tint); color: var(--soft); }
 .page-head a.button { display: inline-flex; align-items: center; text-decoration: none; }
 .resource-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 8px; }

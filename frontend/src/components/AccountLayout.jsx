@@ -8,7 +8,7 @@ export default function AccountLayout({ title, lead, children }) {
   return (
     <div className="login account-page">
       <section className="login-intro">
-        <Brand />
+        <Link className="brand-home" to="/" aria-label="OliveConnect, page d’accueil"><Brand /></Link>
         <h1>{title}</h1>
         <p className="login-lead">{lead}</p>
         <p className="login-foot">Gestion des collectes oléicoles</p>

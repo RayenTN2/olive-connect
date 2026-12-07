@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import Bars from '../../components/Bars.jsx'
+import Figure from '../../components/Figure.jsx'
 import { LoadError, Status } from '../../components/logistics/parts.jsx'
 import PageLoading from '../../components/PageLoading.jsx'
-import { absences, daysKey, KINDS, resourcePath, statusAt, toursOf, typeLabel } from '../../logistics/calendar.js'
+import Ring from '../../components/Ring.jsx'
+import { absences, dayEntries, daysKey, KINDS, resourcePath, statusAt, toursOf, typeLabel } from '../../logistics/calendar.js'
+import { addDays } from '../../planning/dashboard.js'
 import { freeByType } from '../../logistics/lists.js'
 import { loadCalendar, loadTypes } from '../../logistics/loaders.js'
 import { when } from '../../components/logistics/names.js'
@@ -17,43 +19,93 @@ import './Logistics.css'
 
 const DAYS = 7
 const plural = (count, word) => `${count} ${word}${count > 1 ? 's' : ''}`
+const shortDay = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', timeZone: 'UTC' })
 
-function Todo({ label, detail, value, tone, to }) {
+// What each resource is doing now, in the ring and the legend
+const NOW = [['AVAILABLE', 'Disponible', 'var(--olive)'], ['IN_USE', 'En tournée', 'var(--blue)'], ['UNAVAILABLE', 'Indisponible', '#d9a441'], ['UNDER_MAINTENANCE', 'En maintenance', '#b86a00']]
+
+// The next days: how many active resources are on a tour, and how many are stopped, each day
+function Days({ rows, today }) {
+  const active = rows.filter(({ active }) => active)
+  const days = Array.from({ length: DAYS }, (_, n) => {
+    const day = addDays(today, n)
+    const kinds = active.map((row) => new Set(dayEntries(row.entries, day).map(({ entry }) => entry.kind)))
+    return {
+      day,
+      busy: kinds.filter((set) => set.has('TOUR') && !set.has('MAINTENANCE') && !set.has('UNAVAILABLE')).length,
+      off: kinds.filter((set) => set.has('MAINTENANCE') || set.has('UNAVAILABLE')).length,
+    }
+  })
+  const total = Math.max(active.length, 1)
   return (
-    <Link className={value > 0 ? `dash-todo ${tone}` : 'dash-todo'} to={to}>
-      <span className="count-number">{value}</span><span className="todo-text">{label}<span className="muted">{detail}</span></span>
-      <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m7.5 4 6 6-6 6" /></svg>
-    </Link>
+    <>
+      <ol className="load-days">
+        {days.map(({ day, busy, off }, index) => (
+          <li key={day} className={index === 0 ? 'today' : undefined} style={{ '--i': index }}>
+            <span className="load-col" aria-hidden="true">
+              {off > 0 && <i className="off" style={{ height: `${(off / total) * 100}%` }} />}
+              {busy > 0 && <i className="busy" style={{ height: `${(busy / total) * 100}%` }} />}
+            </span>
+            <b>{busy + off}<small>/{active.length}</small></b>
+            <span className="load-day">{index === 0 ? 'Auj.' : shortDay.format(new Date(`${day}T00:00:00Z`))}</span>
+            <span className="visually-hidden">{busy} en tournée, {off} arrêtées</span>
+          </li>
+        ))}
+      </ol>
+      <p className="legend"><span><i style={{ background: 'var(--blue)' }} />En tournée</span><span><i style={{ background: '#d9a441' }} />Indisponible ou en maintenance</span><span><i style={{ background: 'var(--wash)', boxShadow: 'inset 0 0 0 1px var(--line)' }} />Libre</span></p>
+    </>
   )
 }
 
-function Content({ calendar, types, now }) {
+function Content({ calendar, types, now, today }) {
   const rows = calendar.map((row) => ({ ...row, status: statusAt(row, now) }))
-  const workers = rows.filter(({ resourceType }) => resourceType === 'WORKER')
-  const equipment = rows.filter(({ resourceType }) => resourceType !== 'WORKER')
-  const count = (list, status) => list.filter((row) => row.status === status).length
+  const live = rows.filter(({ active }) => active)
+  const workers = live.filter(({ resourceType }) => resourceType === 'WORKER')
+  const equipment = live.filter(({ resourceType }) => resourceType !== 'WORKER')
+  const count = (list, ...wanted) => list.filter((row) => wanted.includes(row.status)).length
   const tours = toursOf(calendar)
   const away = absences(calendar, now)
-  const bars = freeByType(rows, ({ status }) => status)
+  const groups = freeByType(rows, ({ status }) => status)
   return (
-    <div className="dash">
-      <div className="dash-column">
-        <section className="todos" aria-label="À traiter">
-          <Todo label="Ouvriers indisponibles" detail="En ce moment" value={count(workers, 'UNAVAILABLE')} tone="amber" to="/logistique/ouvriers?statut=UNAVAILABLE" />
-          <Todo label="Équipements en maintenance" detail="En ce moment" value={count(equipment, 'UNDER_MAINTENANCE')} tone="amber" to="/logistique/equipements?statut=UNDER_MAINTENANCE" />
-          <Todo label="Équipements indisponibles" detail="En ce moment" value={count(equipment, 'UNAVAILABLE')} tone="amber" to="/logistique/equipements?statut=UNAVAILABLE" />
-        </section>
-        <section className="block" aria-label="Disponibles en ce moment">
-          <div className="block-head"><h2>Disponibles en ce moment</h2></div>
-          {bars.length === 0 ? <p className="muted">Aucune ressource active.</p> : (
-            <Bars rows={bars.map(({ key, free, total }) => ({
-              key, label: key === 'WORKER' ? 'Ouvriers' : typeLabel(key, types), value: free, max: total, color: 'var(--olive)', text: `${free} sur ${total}`,
-              to: key === 'WORKER' ? '/logistique/ouvriers?statut=AVAILABLE' : `/logistique/equipements?${new URLSearchParams({ type: key, statut: 'AVAILABLE' })}`,
-            }))} />
+    <>
+      <section className="figures" aria-label="En ce moment">
+        <Figure value={count(workers, 'AVAILABLE')} of={workers.length} label="ouvriers disponibles" to="/logistique/ouvriers?statut=AVAILABLE" />
+        <Figure value={count(equipment, 'AVAILABLE')} of={equipment.length} label="équipements disponibles" to="/logistique/equipements?statut=AVAILABLE" />
+        <Figure value={count(live, 'IN_USE')} label="ressources en tournée" to="/logistique/calendrier?etat=TOUR" />
+        <Figure value={count(live, 'UNAVAILABLE', 'UNDER_MAINTENANCE')} label="arrêtées (absence, maintenance)" to="/logistique/calendrier?etat=MAINTENANCE" />
+      </section>
+
+      <div className="dash even">
+        <section className="block" aria-label="Par type, en ce moment">
+          <div className="block-head"><h2>Par type, en ce moment</h2></div>
+          {groups.length === 0 ? <p className="muted">Aucune ressource active.</p> : (
+            <ul className="rings">
+              {groups.map(({ key, free, total }) => {
+                const mine = live.filter((row) => (key === 'WORKER' ? row.resourceType === 'WORKER' : row.equipmentType === key))
+                const to = key === 'WORKER' ? '/logistique/ouvriers' : `/logistique/equipements?${new URLSearchParams({ type: key })}`
+                return (
+                  <li key={key}>
+                    <Link to={to}>
+                      <Ring parts={NOW.map(([status, , color]) => ({ value: count(mine, status), color }))} total={total}>{free}</Ring>
+                      <span className="ring-text">
+                        <strong>{key === 'WORKER' ? 'Ouvriers' : typeLabel(key, types)}</strong>
+                        <span className="muted">{free} {free > 1 ? 'libres' : 'libre'} sur {total}</span>
+                      </span>
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
           )}
+          <p className="legend">{NOW.map(([status, label, color]) => <span key={status}><i style={{ background: color }} />{label}</span>)}</p>
+        </section>
+        <section className="block" aria-label={`Occupation, ${DAYS} prochains jours`}>
+          <div className="block-head"><h2>Occupation, {DAYS} prochains jours</h2><span className="muted">Ressources prises chaque jour</span></div>
+          <Days rows={rows} today={today} />
         </section>
       </div>
-      <div className="dash-column">
+
+      <div className="dash even">
         <section className="block" aria-label="Tournées">
           <div className="block-head"><h2>Tournées, {DAYS} prochains jours</h2></div>
           {tours.length === 0 && <p className="muted">Aucune tournée confirmée.</p>}
@@ -83,7 +135,7 @@ function Content({ calendar, types, now }) {
           </ul>
         </section>
       </div>
-    </div>
+    </>
   )
 }
 
@@ -105,7 +157,7 @@ export default function LogisticsDashboardPage() {
         <Link className="button" to="/logistique/calendrier">Voir le calendrier</Link>
       </div>
       {calendar.error && <LoadError load={calendar} />}
-      {!calendar.error && (calendar.data ? <Content calendar={calendar.data} types={types.data} now={now} /> : !ready && <PageLoading />)}
+      {!calendar.error && (calendar.data ? <Content calendar={calendar.data} types={types.data} now={now} today={today} /> : !ready && <PageLoading />)}
       {!calendar.error && !calendar.data && ready && <PageLoading />}
     </main>
   )

@@ -1,0 +1,34 @@
+/* Motion layer: one orchestrated entrance per page, then motion only in answer to the user.
+   Everything here is cancelled under prefers-reduced-motion (end of file). */
+
+/* A page settles in once: its blocks rise in turn */
+main.page > * { animation: settle .55s var(--ease) both; }
+main.page > :nth-child(2) { animation-delay: .05s; }
+main.page > :nth-child(3) { animation-delay: .1s; }
+main.page > :nth-child(4) { animation-delay: .15s; }
+main.page > :nth-child(n + 5) { animation-delay: .2s; }
+.dash > *, .dash-column > *, .figures > * { animation: settle .6s var(--ease) both; }
+.dash > :nth-child(2), .dash-column > :nth-child(2), .figures > :nth-child(2) { animation-delay: .08s; }
+.dash-column > :nth-child(3), .figures > :nth-child(3) { animation-delay: .16s; }
+.figures > :nth-child(4) { animation-delay: .24s; }
+@keyframes settle { from { opacity: 0; transform: translateY(10px); } }
+
+/* Bars and meters fill from the left once they appear */
+.bar-track > span, .meter-fill { transform-origin: left; animation: fill .9s var(--ease) .25s both; }
+@keyframes fill { from { transform: scaleX(0); } }
+
+/* Clickable cards lift a little; the press sinks them back */
+:is(.dash-todo, .count-card, .figure-link) { transition: transform .2s var(--ease), box-shadow .2s var(--ease), background .15s, border-color .15s; }
+a.dash-todo:hover { transform: translateX(2px); }
+.count-card:hover { transform: translateY(-2px); box-shadow: 0 1px 2px rgb(20 30 25 / .05), 0 14px 30px rgb(20 30 25 / .1); }
+.count-card:active { transform: translateY(0) scale(.98); }
+.button:not([aria-disabled=true]):active { transform: scale(.97); }
+
+/* Loading placeholders shimmer instead of blinking */
+.skeleton { background: linear-gradient(90deg, var(--wash) 0 40%, #f8faf6 50%, var(--wash) 60% 100%) 0 0 / 300% 100% !important; animation: shimmer 1.4s linear infinite !important; }
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  main.page > *, .dash > *, .dash-column > *, .figures > *, .bar-track > span, .meter-fill, .week-bar { animation: none !important; }
+  .count-card:hover, a.dash-todo:hover { transform: none; }
+}

@@ -1,3 +1,51 @@
+/* The week in four figures, then the week as a chart */
+.figures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 24px; }
+.figure { display: grid; align-content: start; gap: 4px; padding: 20px 22px; border-radius: 20px; background: var(--surface); box-shadow: var(--shadow); color: var(--ink); text-decoration: none; }
+.figure strong { font-size: 34px; line-height: 1.1; font-weight: 600; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
+.figure > span { color: var(--soft); font-size: 14px; }
+.figure strong small { color: var(--soft); font-size: 18px; font-weight: 500; letter-spacing: -.01em; }
+.figures > :first-child strong small { color: var(--on-grove); }
+.figures > :first-child { background: var(--grove); color: #fff; }
+.figures > :first-child > span { color: var(--on-grove); }
+a.figure-link:hover { transform: translateY(-2px); box-shadow: 0 1px 2px rgb(20 30 25 / .05), 0 16px 34px rgb(20 30 25 / .12); }
+.week-block { margin-top: 20px; }
+
+/* Rings: one resource type each, split by what its items are doing */
+.ring { position: relative; flex: none; display: grid; place-items: center; width: 76px; height: 76px; border-radius: 50%; background: var(--ring); animation: ring-in .9s var(--ease) .2s both; }
+.ring-hole { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--surface); font-size: 17px; font-weight: 600; letter-spacing: -.02em; }
+@keyframes ring-in { from { opacity: 0; transform: rotate(-90deg) scale(.85); } }
+.ring-hole { animation: ring-hole .9s var(--ease) .2s both; }
+@keyframes ring-hole { from { transform: rotate(90deg); } }
+@media (prefers-reduced-motion: reduce) { .ring, .ring-hole { animation: none; } }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--soft); font-size: 13px; }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.legend i { width: 10px; height: 10px; border-radius: 3px; }
+
+.rings { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px 16px; margin: 6px 0 16px; padding: 0; list-style: none; }
+.rings a { display: flex; align-items: center; gap: 14px; padding: 10px; margin: 0 -10px; border-radius: 16px; color: inherit; text-decoration: none; transition: background .15s; }
+.rings a:hover { background: var(--wash); }
+.ring-text { display: grid; min-width: 0; }
+.ring-text .muted { font-size: 14px; }
+
+/* Load per day: a column of taken resources over the active ones */
+.load-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; margin: 8px 0 16px; padding: 0; list-style: none; text-align: center; }
+.load-days li { display: grid; justify-items: center; gap: 6px; padding: 10px 0 8px; border-radius: 14px; }
+.load-days li.today { background: var(--wash); }
+.load-col { display: flex; flex-direction: column; justify-content: flex-end; width: 26px; height: 120px; overflow: hidden; border-radius: 8px; background: var(--wash); box-shadow: inset 0 0 0 1px var(--line); }
+.load-days li.today .load-col { background: var(--surface); }
+.load-col i { display: block; transform-origin: bottom; animation: grow .8s var(--ease) both; animation-delay: calc(.25s + var(--i) * .05s); }
+.load-col .busy { background: var(--blue); }
+.load-col .off { background: #d9a441; }
+.load-days b { font-size: 15px; font-weight: 600; }
+.load-days b small { color: var(--soft); font-size: 12px; font-weight: 500; }
+.load-day { color: var(--soft); font-size: 13px; }
+.load-days li.today .load-day { color: var(--ink); font-weight: 600; }
+@keyframes grow { from { transform: scaleY(0); } }
+@media (prefers-reduced-motion: reduce) { .load-col i { animation: none; } }
+
+/* Wider second column for the dashboards whose main visual sits on the left */
+.dash.even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.week-block .block-head .muted { font-size: 14px; }
 .dash { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; gap: 20px; margin-top: 24px; }
 .dash-column { display: grid; gap: 20px; min-width: 0; }
 .block { min-width: 0; padding: 22px 26px 24px; border-radius: 20px; background: var(--surface); box-shadow: var(--shadow); }
@@ -34,3 +82,6 @@
 .dash-name { flex: 1; min-width: 0; display: grid; font-weight: 600; overflow-wrap: anywhere; }
 .dash-name .muted { font-size: 14px; font-weight: 400; }
 @media (max-width: 1279px) { .dash { gap: 14px; } .block, .todos { padding-inline: 18px; } .block-head { flex-wrap: wrap; } }
+
+/* A link set as a button (page heads) */
+a.button { display: inline-flex; align-items: center; text-decoration: none; }

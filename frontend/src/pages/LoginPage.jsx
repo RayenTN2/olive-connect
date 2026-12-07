@@ -66,7 +66,7 @@ export default function LoginPage() {
   return (
     <div className="login">
       <section className="login-intro">
-        <Brand />
+        <Link className="brand-home" to="/" aria-label="OliveConnect, page d’accueil"><Brand /></Link>
         <h1><span>Connectez-vous</span> à votre espace</h1>
         <p className="login-lead">Accès réservé aux comptes validés par un administrateur de la coopérative.</p>
         <p className="login-foot">Gestion des collectes oléicoles</p>

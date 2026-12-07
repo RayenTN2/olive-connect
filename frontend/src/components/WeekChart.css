@@ -1,0 +1,24 @@
+.week-chart { margin: 4px 0 0; }
+.week-plot { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 14px; height: 190px; padding-top: 24px; border-bottom: 1px solid var(--line); }
+.week-day { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; }
+.week-day.today::before { content: ""; position: absolute; inset: 0 -7px; border-radius: 14px 14px 0 0; background: linear-gradient(var(--surface), var(--ground)); box-shadow: inset 0 0 0 1px var(--line); }
+.week-stack { position: relative; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }
+.week-bar { display: block; width: 100%; max-width: 64px; margin: 0 auto; transform-origin: bottom; animation: grow .8s var(--ease) both; animation-delay: calc(.2s + var(--i) * .05s); }
+.week-bar:first-of-type { border-radius: 10px 10px 0 0; }
+.week-bar.done { background: var(--olive); }
+.week-bar.planned { background: repeating-linear-gradient(135deg, #b4d0ad 0 6px, #cde2c8 6px 12px); }
+.week-bar.planned + .week-bar.done { border-radius: 0; }
+@keyframes grow { from { transform: scaleY(0); } }
+.week-kg { position: relative; margin-bottom: 6px; color: var(--ink); font-size: 12px; font-weight: 600; text-align: center; white-space: nowrap; animation: settle .5s var(--ease) both; animation-delay: calc(.6s + var(--i) * .05s); }
+.week-label { position: absolute; top: 100%; left: 0; right: 0; padding-top: 8px; color: var(--soft); font-size: 13px; text-align: center; }
+.week-day.today .week-label { color: var(--ink); font-weight: 600; }
+.week-capacity { position: absolute; z-index: 1; left: 0; right: 0; border-top: 1.5px dashed var(--edge); }
+.week-capacity span { position: absolute; right: 0; bottom: 4px; padding: 0 4px; background: var(--surface); color: var(--soft); font-size: 12px; }
+.week-legend { display: flex; gap: 20px; margin-top: 40px; color: var(--soft); font-size: 13px; }
+.week-legend span { display: flex; align-items: center; gap: 8px; }
+.week-legend .week-room { margin-left: auto; }
+.week-day.past .week-label { color: var(--edge); }
+.week-legend i { width: 12px; height: 12px; border-radius: 4px; }
+.week-legend .done { background: var(--olive); }
+.week-legend .planned { background: repeating-linear-gradient(135deg, #b4d0ad 0 3px, #cde2c8 3px 6px); }
+@media (prefers-reduced-motion: reduce) { .week-bar, .week-kg { animation: none; } }

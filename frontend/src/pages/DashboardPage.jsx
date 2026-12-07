@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import Bars from '../components/Bars.jsx'
+import Figure from '../components/Figure.jsx'
 import PageLoading from '../components/PageLoading.jsx'
-import { coming, countDrafts, countLateDrafts, countPending, countReady, countToExamine, countUrgent, millLoads } from '../planning/dashboard.js'
+import WeekChart from '../components/WeekChart.jsx'
+import { addDays, coming, countDrafts, countLateDrafts, countPending, countReady, countToExamine, countUrgent, millLoads } from '../planning/dashboard.js'
 import { formatKg, formatLongDay, formatTime, TOUR_STATUSES } from '../planning/labels.js'
 import { loadMillLimits, loadMills, loadOrchards, loadProblems, loadRequests, loadTours } from '../planning/loaders.js'
 import { buildRows } from '../planning/orchards.js'
@@ -73,6 +75,22 @@ function TourRows({ tours }) {
   )
 }
 
+const kept = (tour) => tour.status !== 'CANCELLED' && tour.plannedStartTime
+const harvested = (tour) => tour.totalActualQuantityKg ?? (tour.status === 'COMPLETED' ? tour.totalQuantityKg : 0) ?? 0
+
+const mondayOf = (day) => addDays(day, -((new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7))
+
+// Seven days from first: kg harvested and still planned per day, from the tours already loaded
+function weekOf(tours, first) {
+  return [0, 1, 2, 3, 4, 5, 6].map((n) => {
+    const day = addDays(first, n)
+    const list = tours.filter((tour) => kept(tour) && tunisDay(tour.plannedStartTime) === day)
+    const done = list.reduce((sum, tour) => sum + (harvested(tour) || 0), 0)
+    const planned = list.filter((tour) => tour.status !== 'COMPLETED').reduce((sum, tour) => sum + Math.max(0, (tour.totalQuantityKg || 0) - (harvested(tour) || 0)), 0)
+    return { day, done, planned, tours: list.length }
+  })
+}
+
 function Days({ tours }) {
   const days = new Map()
   for (const tour of tours) {
@@ -111,6 +129,28 @@ export default function DashboardPage() {
         <button className="button-quiet" type="button" onClick={refresh}>Actualiser<span className="visually-hidden">, dernière fois à {formatTime(now)}</span></button>
         <button className="button" type="button" onClick={() => navigate('/planification')}>Préparer une tournée</button>
       </div>
+
+      {ready && (() => {
+        const next = weekOf(tours.data, today)
+        const week = weekOf(tours.data, mondayOf(today))
+        const weekKg = next.reduce((sum, { done, planned }) => sum + done + planned, 0)
+        const weekTours = next.reduce((sum, { tours: count }) => sum + count, 0)
+        const capacity = (mills.data ?? []).filter((mill) => mill.active).reduce((sum, mill) => sum + (mill.dailyCapacityKg || 0), 0)
+        return (
+          <>
+            <section className="figures" aria-label="La semaine en chiffres">
+              <Figure value={weekKg} format={formatKg} label={`prévus sur 7 jours, ${weekTours} ${weekTours > 1 ? 'tournées' : 'tournée'}`} to="/tournees" />
+              <Figure value={next[0].done} format={formatKg} label="récoltés aujourd’hui" />
+              <Figure value={next[0].tours} format={String} label={next[0].tours > 1 ? 'tournées aujourd’hui' : 'tournée aujourd’hui'} />
+              <Figure value={capacity} format={formatKg} label="par jour dans les pressoirs actifs" to="/pressoirs" />
+            </section>
+            <section className="block week-block" aria-label="Cette semaine">
+              <div className="block-head"><h2>Cette semaine</h2><span className="muted">Kilos récoltés et prévus, du lundi au dimanche</span></div>
+              <WeekChart days={week} today={today} capacity={capacity} />
+            </section>
+          </>
+        )
+      })()}
 
       {!ready ? <PageLoading /> : (
         <div className="dash">

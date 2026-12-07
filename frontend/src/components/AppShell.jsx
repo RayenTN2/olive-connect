@@ -2,10 +2,10 @@ import { useSyncExternalStore } from 'react'
 import { NavLink } from 'react-router'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { canFarm, roleLabel } from '../auth/roles.js'
-import { useNotifications } from '../notifications/NotificationsContext.jsx'
 import { retryStale, staleIds, subscribe } from '../planning/cache.js'
 import { usePlanning } from '../planning/PlanningContext.jsx'
 import Brand from './Brand.jsx'
+import NotificationsBell from './NotificationsBell.jsx'
 import './AppShell.css'
 
 // Only pages that exist. icon: paths of a 20 x 20 drawing
@@ -46,7 +46,11 @@ const ADMIN_PAGES = [
   { path: '/admin/inscriptions', label: 'Inscriptions', icon: 'M10 9.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-6 7.5c0-3.3 2.4-5.5 6-5.5M13 14.5l2 2 3.5-4' },
   { path: '/admin/imports', label: 'Imports', icon: 'M10 3v9m-3.5-3.5L10 12l3.5-3.5M4 13v3h12v-3' },
 ]
-const BELL_ICON = 'M10 3a4.5 4.5 0 0 0-4.5 4.5c0 3.2-1.3 4.5-2 5.2h13c-.7-.7-2-2-2-5.2A4.5 4.5 0 0 0 10 3Zm-1.8 12a2 2 0 0 0 3.6 0'
+
+const words = (name) => (name ?? '').trim().split(/\s+/).filter(Boolean)
+const initials = (name) => words(name).slice(0, 2).map((word) => word[0].toUpperCase()).join('')
+// "Rayen Ben Yahia" fits the narrow menu as "Rayen B."
+const shortName = (name) => { const [first, second] = words(name); return second ? `${first} ${second[0].toUpperCase()}.` : first ?? '' }
 
 function StaleNotice() {
   const count = useSyncExternalStore(subscribe, () => staleIds().length)
@@ -56,40 +60,37 @@ function StaleNotice() {
 
 export default function AppShell({ children }) {
   const { user, logout } = useAuth()
-  const { unreadCount } = useNotifications()
   const tour = usePlanning()?.tour // no planning for the Logistics Manager
   const isFarmer = canFarm(user.role)
   // One role, one space
   const SPACES = { FARMER: FARMER_PAGES, MILL_MANAGER: PRESSROOM_PAGES, TEAM_LEADER: TEAM_LEADER_PAGES, LOGISTICS_MANAGER: LOGISTICS_PAGES, COLLECTION_MANAGER: PLANNING_PAGES, ADMIN: ADMIN_PAGES }
-  const pages = [
-    ...(SPACES[user.role] ?? []),
-    { path: '/notifications', label: 'Notifications', icon: BELL_ICON, badge: unreadCount },
-  ]
+  const pages = SPACES[user.role] ?? []
   return (
     <div className={isFarmer ? 'shell phone-ready' : 'shell'}>
       <header className="menu">
         <Brand />
         <nav aria-label="Navigation principale">
-          {pages.map(({ path, label, icon, badge, end }) => (
+          {pages.map(({ path, label, icon, end }) => (
             <NavLink key={path} to={path} end={end}>
               <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true"><path d={icon} /></svg>
               <span>{label}</span>
               {path === '/planification' && tour && <span className="unsaved"><span className="visually-hidden">, tournée non enregistrée</span></span>}
-              {badge > 0 && (
-                <span className="notif-badge" aria-label={`${badge} non lues`}>
-                  {badge > 99 ? '99+' : badge}
-                </span>
-              )}
             </NavLink>
           ))}
         </nav>
         <div className="account">
-          <span className="account-name">{user.fullName}</span>
-          <span>{roleLabel(user.role)}</span>
+          <span className="account-avatar" aria-hidden="true">{initials(user.fullName)}</span>
+          <span className="account-name" title={user.fullName}>{shortName(user.fullName)}</span>
+          <span className="account-role">{roleLabel(user.role)}</span>
+          <span className="visually-hidden">{user.fullName}</span>
         </div>
-        <button className="menu-logout" type="button" onClick={logout}>Se déconnecter</button>
+        <button className="menu-logout" type="button" onClick={logout} title="Se déconnecter">
+          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true"><path d="M8 3.5H4.5v13H8m4-9.5 3.5 3-3.5 3m3.5-3H8" /></svg>
+          <span>Déconnexion</span>
+        </button>
       </header>
       {children}
+      <NotificationsBell />
       <StaleNotice />
     </div>
   )

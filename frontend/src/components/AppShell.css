@@ -11,12 +11,13 @@
 .menu nav a:hover { background: var(--grove-hover); color: #fff; }
 .menu nav a.active { background: var(--sage); color: var(--grove); }
 .unsaved { position: absolute; top: 6px; right: 16px; width: 10px; height: 10px; border: 2px solid var(--grove); border-radius: 50%; background: #f2b632; }
-.notif-badge { position: absolute; top: 3px; right: 12px; min-width: 18px; height: 18px; padding: 0 5px; border: 2px solid var(--grove); border-radius: 999px; background: #d9534f; color: #fff; font-size: 10px; font-weight: 700; line-height: 14px; text-align: center; }
-.account { display: grid; gap: 1px; margin-top: auto; padding: 12px 0 4px; font-size: 12px; line-height: 1.25; text-align: center; overflow-wrap: anywhere; }
-.account-name { color: #fff; font-weight: 600; }
+/* Who is signed in: initials, a short name, the role; then a quiet way out */
+.account { display: grid; justify-items: center; gap: 2px; margin-top: auto; padding: 14px 0 6px; border-top: 1px solid rgb(255 255 255 / .1); font-size: 12px; line-height: 1.25; text-align: center; }
+.account-avatar { display: grid; place-items: center; width: 38px; height: 38px; margin-bottom: 6px; border-radius: 50%; background: var(--sage); color: var(--grove); font-size: 13px; font-weight: 600; letter-spacing: .02em; }
+.account-name { max-width: 100%; overflow: hidden; color: #fff; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 /* "Administrateur" is one long word: smaller, so it never breaks mid-word */
-.account > span:last-child { font-size: 11px; overflow-wrap: normal; }
-.menu-logout { min-height: 34px; padding: 4px; border: 0; border-radius: 12px; background: none; color: inherit; font: inherit; font-size: 12px; line-height: 1.2; cursor: pointer; transition: background .2s, color .2s; }
+.account-role { font-size: 11px; color: var(--on-grove); opacity: .8; }
+.menu-logout { display: grid; justify-items: center; gap: 3px; min-height: 34px; padding: 7px 2px 6px; border: 0; border-radius: 12px; background: none; color: var(--on-grove); font: inherit; font-size: 11px; line-height: 1.2; cursor: pointer; transition: background .2s, color .2s; }
 .menu-logout:hover { background: var(--grove-hover); color: #fff; }
 .menu :focus-visible { outline-color: #fff; outline-offset: -2px; }
 /* Only the farmer space works on phones: the menu becomes a bar at the bottom */
@@ -35,3 +36,39 @@
   .menu nav a { padding-block: 5px; gap: 2px; }
   .account { padding-top: 6px; }
 }
+
+/* The notification bell: top right of every page. On a map it joins the map's top-right controls */
+.top-bell { position: fixed; z-index: 1100; top: 28px; right: 28px; }
+/* A head with a date line above its title sits lower */
+.shell:has(> main.page > .page-head .dash-date) .top-bell { top: 38px; }
+.shell > main.page > .page-head { padding-right: 60px; }
+.shell:has(.farm-hero) .top-bell { top: 52px; right: 56px; }
+.shell:has(> :is(.planning, .tour-page, .mills-page)) .top-bell { top: 16px; right: 16px; }
+.shell:has(> .planning.with-builder) .top-bell { right: 408px; }
+@media (max-width: 1279px) { .shell:has(> .planning.with-builder) .top-bell { right: 348px; } }
+.shell .map .leaflet-right { right: calc(var(--right) + 52px); }
+.shell .map-views { right: calc(var(--right) + 104px); }
+.bell-button { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 14px; background: var(--surface); box-shadow: var(--shadow); color: var(--ink); cursor: pointer; transition: transform .15s var(--ease), background .15s; }
+.bell-button:hover { background: var(--wash); }
+.bell-button:active { transform: scale(.96); }
+.bell-button.open { background: var(--grove); color: #fff; }
+.bell-count { position: absolute; top: -5px; right: -5px; min-width: 20px; height: 20px; padding: 0 5px; border: 2px solid var(--ground); border-radius: 999px; background: #d9534f; color: #fff; font-size: 11px; font-weight: 700; line-height: 16px; text-align: center; }
+.shell:has(> :is(.planning, .tour-page, .mills-page)) .bell-count { border-color: var(--surface); }
+.bell-panel { position: absolute; top: 54px; right: 0; display: flex; flex-direction: column; width: 380px; max-height: min(560px, calc(100vh - 100px)); border-radius: 20px; background: var(--surface); box-shadow: 0 2px 6px rgb(20 30 25 / .08), 0 24px 48px rgb(20 30 25 / .18); overflow: hidden; transform-origin: top right; animation: bell-open .22s var(--ease) both; }
+@keyframes bell-open { from { opacity: 0; transform: translateY(-6px) scale(.97); } }
+.bell-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 16px 12px 10px 20px; border-bottom: 1px solid var(--line); }
+.bell-head h2 { font-size: 17px; font-weight: 600; }
+.bell-note { display: grid; gap: 8px; margin: 0; padding: 16px 20px; }
+.bell-list { flex: 1; min-height: 0; overflow-y: auto; margin: 0; padding: 6px; list-style: none; scrollbar-width: thin; }
+.bell-item { position: relative; display: grid; gap: 3px; width: 100%; padding: 12px 14px 12px 28px; border: 0; border-radius: 14px; background: none; color: var(--ink); font: inherit; font-size: 14px; text-align: left; cursor: pointer; transition: background .15s; }
+.bell-item:hover { background: var(--wash); }
+.bell-item.unread::before { content: ""; position: absolute; top: 17px; left: 12px; width: 8px; height: 8px; border-radius: 50%; background: var(--olive); }
+.bell-item:not(.unread) { color: var(--soft); }
+.bell-item:not(.unread) strong { font-weight: 500; }
+.bell-meta { display: flex; justify-content: space-between; gap: 8px; color: var(--soft); font-size: 12px; }
+.bell-item.unread .bell-meta > :first-child { color: var(--olive); font-weight: 600; }
+.bell-message { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--soft); font-size: 13px; }
+.bell-all { padding: 14px 20px; border-top: 1px solid var(--line); color: var(--olive); font-size: 14px; font-weight: 600; text-align: center; text-decoration: none; }
+.bell-all:hover { background: var(--wash); }
+@media (prefers-reduced-motion: reduce) { .bell-panel { animation: none; } }
+@media (max-width: 760px) { .phone-ready .top-bell { top: 12px; right: 12px; } .phone-ready .bell-panel { width: calc(100vw - 24px); } }
