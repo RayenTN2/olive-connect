@@ -28,6 +28,34 @@
 .quick:active { transform: translateY(0); }
 .quick[aria-disabled=true] { cursor: progress; opacity: .6; }
 
+/* The farmer's welcome: a dark band with the three things a farmer comes for */
+.farm-hero { position: relative; display: grid; gap: 22px; padding: 30px 32px 28px; overflow: hidden; border-radius: 24px; background: radial-gradient(120% 140% at 100% 0%, #3d5a44 0%, var(--grove) 55%); color: #fff; }
+.farm-hero::after { content: ""; position: absolute; right: -60px; top: -80px; width: 320px; height: 320px; border-radius: 50%; border: 1px solid rgb(255 255 255 / .08); box-shadow: 0 0 0 40px rgb(255 255 255 / .025), 0 0 0 90px rgb(255 255 255 / .02); pointer-events: none; }
+.farm-hero h1 { font-size: 40px; font-weight: 600; letter-spacing: -.035em; }
+.farm-hero-words p { margin-top: 6px; color: var(--on-grove); font-size: 16px; }
+.farm-hero .quick-actions { position: relative; z-index: 1; margin-top: 0; }
+.farm-hero .quick { min-height: 64px; background: rgb(255 255 255 / .08); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .12); color: #fff; }
+.farm-hero .quick svg { width: 40px; height: 40px; padding: 9px; background: rgb(255 255 255 / .12); color: #fff; }
+.farm-hero .quick-request svg { background: var(--sage); color: var(--grove); }
+.farm-hero .quick:not([aria-disabled=true]):hover { background: rgb(255 255 255 / .14); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .2); }
+.farmer-page .figures > :first-child { background: var(--surface); color: var(--ink); }
+.farmer-page .figures > :first-child > span { color: var(--soft); }
+
+/* Each request on its road: sent, accepted, planned, under way, done */
+.request-road { display: grid; gap: 4px; padding: 0; list-style: none; }
+.request-road a { display: grid; gap: 10px; padding: 14px 12px; margin: 0 -12px; border-radius: 16px; color: var(--ink); text-decoration: none; transition: background .15s; }
+.request-road a:hover { background: var(--wash); }
+.request-road li + li a { border-top: 1px solid var(--line); border-radius: 0; }
+.road-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.road-head .muted { font-size: 14px; }
+.road { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.road i { height: 6px; border-radius: 3px; background: var(--wash); box-shadow: inset 0 0 0 1px var(--line); transform-origin: left; }
+.road i.on { background: var(--olive); box-shadow: none; animation: fill .6s var(--ease) both; }
+.road i.on:nth-child(2) { animation-delay: .08s; } .road i.on:nth-child(3) { animation-delay: .16s; } .road i.on:nth-child(4) { animation-delay: .24s; } .road i.on:nth-child(5) { animation-delay: .32s; }
+.road-steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; color: var(--edge); font-size: 12px; }
+.road-steps .now { color: var(--olive); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .road i.on { animation: none; } }
+
 .first-orchard { display: grid; justify-items: start; gap: 10px; margin-top: 22px; }
 .first-orchard h2 { font-size: 22px; }
 .first-orchard .button { margin-top: 6px; }
@@ -58,7 +86,6 @@ a.farm-row-card:hover { border-color: var(--edge); background: var(--wash); }
 /* Orchard and request states the shared colours don't name */
 .tour-status.REQUESTED { background: var(--amber-tint); color: var(--amber); }
 :is(.tour-status.HARVESTED, .tour-status.COMPLETED) { background: var(--green-tint); color: var(--green); }
-.count-card.EN_COURS[aria-pressed=true] { border-color: var(--olive); }
 
 .orchards-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 16px; margin-top: 20px; align-items: start; }
 .orchards-layout .farm-rows { margin: 0; }

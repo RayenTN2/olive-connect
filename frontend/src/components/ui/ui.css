@@ -1,0 +1,12 @@
+/* Season ribbon of the public pages: olives darkening from October to January, today underlined */
+.olive-season > p { margin: 0 0 10px; color: rgb(255 255 255 / .8); font-size: 14px; }
+.olive-season-track { position: relative; height: 34px; border-bottom: 1px solid rgb(255 255 255 / .25); }
+.olive-season-track i { position: absolute; bottom: 8px; width: 16px; height: 21px; border-radius: 50%; transform: rotate(-18deg); box-shadow: 0 0 0 2px rgb(255 255 255 / .35); animation: olive-in .5s var(--ease) both; }
+@keyframes olive-in { from { opacity: 0; transform: translateY(10px) rotate(-18deg) scale(.6); } }
+.olive-season-track b { position: absolute; bottom: -3px; width: 7%; height: 5px; border-radius: 3px; background: var(--accent); }
+.olive-season-months { position: relative; height: 26px; }
+.olive-season-months span { position: absolute; top: 8px; color: rgb(255 255 255 / .75); font-size: 13px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .olive-season-track i { animation: none; }
+}

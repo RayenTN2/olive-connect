@@ -9,6 +9,7 @@ import { PlanningProvider } from './planning/PlanningContext.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import RegisterPage from './pages/RegisterPage.jsx'
 import ResetPasswordPage from './pages/ResetPasswordPage.jsx'
+import LandingPage from './pages/LandingPage.jsx'
 import SignedInPage from './pages/SignedInPage.jsx'
 
 // Loaded on demand so the login page doesn't carry the map library
@@ -121,7 +122,7 @@ export default function App() {
     return planner ? <PlanningProvider>{shell}</PlanningProvider> : paths.length > 0 ? shell : null
   }
 
-  let home = <Navigate to="/connexion" replace />
+  let home = <LandingPage />
   if (planner) home = <Navigate to="/tableau-de-bord" replace />
   else if (canManageResources(role)) home = <Navigate to="/logistique/tableau-de-bord" replace />
   else if (canLeadTours(role)) home = <Navigate to="/chef-equipe/tournees" replace />

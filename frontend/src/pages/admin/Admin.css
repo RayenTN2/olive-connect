@@ -12,6 +12,22 @@
 .admin-todo.active { background: var(--amber-tint); color: var(--amber); }
 .admin-todo.active .count-number { color: var(--amber); }
 .admin-roles { max-width: 560px; margin-top: 18px; }
+.block-head a { font-size: 14px; font-weight: 600; color: var(--olive); text-decoration: none; }
+.block-head a:hover { text-decoration: underline; }
+.capacity-ring { display: flex; align-items: center; gap: 22px; margin-top: 6px; }
+.capacity-ring .ring { width: 112px; height: 112px; }
+.capacity-ring .ring-hole { width: 84px; height: 84px; font-size: 22px; }
+.status-legend { flex: 1; display: grid; gap: 2px; padding: 0; list-style: none; font-size: 14px; }
+.status-legend a { display: flex; align-items: center; gap: 10px; padding: 6px 8px; margin: 0 -8px; border-radius: 10px; color: var(--ink); text-decoration: none; }
+.status-legend a:hover { background: var(--wash); }
+.status-legend i { width: 10px; height: 10px; border-radius: 3px; }
+.status-legend b { margin-left: auto; font-weight: 600; }
+.latest { padding: 0; list-style: none; }
+.latest li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.latest li:first-child { border-top: 0; }
+.avatar { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--sage); color: var(--grove); font-size: 13px; font-weight: 600; }
+.latest-main { flex: 1; display: grid; min-width: 0; font-size: 14px; }
+.latest-main .muted { font-size: 13px; }
 .admin-roles dd a, .admin-roles .block-head a { color: var(--olive); font-weight: 600; text-decoration: none; }
 .admin-roles a:hover { text-decoration: underline; }
 .page > .leaving { margin: 14px 0 0; }
