@@ -1,0 +1,5 @@
+target
+.idea
+imports
+# local secrets: the image uses docker/application.properties instead
+src/main/resources/application.properties
