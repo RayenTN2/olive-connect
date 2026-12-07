@@ -115,6 +115,19 @@ class ResourceCalendarServiceTest {
     }
 
     @Test
+    void aLateStartedTour_showsUntilItIsReallyOver() {
+        Instant now = Instant.now();
+        CollectionTour late = tour("L", now.minusSeconds(4 * 3600).toString(), now.minusSeconds(3600).toString(), List.of("w1"), List.of());
+        late.setStatus(CollectionTourStatus.IN_PROGRESS);
+        givenTours(late);
+        givenAbsences();
+
+        List<Entry> entries = entriesOf(service.getCalendar(now.minusSeconds(86400), now.plusSeconds(86400)), "w1");
+
+        assertTrue(entries.get(0).getEnd().isAfter(now)); // the planned end has passed, the bar goes on
+    }
+
+    @Test
     void twoOverlappingToursOnTheSameWorker_areBothListed() {
         givenTours(tour("A", "2026-11-25T07:00:00Z", "2026-11-25T12:00:00Z", List.of("w1"), List.of()),
                 tour("B", "2026-11-25T11:00:00Z", "2026-11-25T15:00:00Z", List.of("w1"), List.of()));

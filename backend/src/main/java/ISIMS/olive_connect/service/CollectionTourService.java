@@ -904,7 +904,7 @@ public class CollectionTourService {
     boolean isInRunningTour(String equipmentId, Instant at) {
         return tourRepository.findByStatusIn(RESOURCE_LOCKED_STATUSES).stream()
                 .filter(tour -> tour.getAssignedEquipmentIds() != null && tour.getAssignedEquipmentIds().contains(equipmentId))
-                .map(CollectionTourService::resolveTourWindow)
+                .map(tour -> resolveTourWindow(tour, at))
                 .anyMatch(window -> !at.isBefore(window[0]) && at.isBefore(window[1]));
     }
 
@@ -1245,10 +1245,27 @@ public class CollectionTourService {
 
     // Package-visible so the resource calendar (#27) uses the same tour window as conflict checks
     static Instant[] resolveTourWindow(CollectionTour tour) {
-        Instant start = tour.getPlannedStartTime() != null ? tour.getPlannedStartTime() : Instant.now();
+        return resolveTourWindow(tour, Instant.now());
+    }
+
+    // The planned window. A started tour follows the field instead: it holds its resources from its real start
+    // when earlier, and once late, until 17:00 Tunis that day (just past `now` after that), so a tour left
+    // unfinished never blocks the following days.
+    static Instant[] resolveTourWindow(CollectionTour tour, Instant now) {
+        Instant start = tour.getPlannedStartTime() != null ? tour.getPlannedStartTime() : now;
         Instant end = tour.getEstimatedEndTime() != null && tour.getEstimatedEndTime().isAfter(start)
                 ? tour.getEstimatedEndTime()
                 : start.plus(DEFAULT_TOUR_WINDOW_HOURS, ChronoUnit.HOURS);
+        if (tour.getStatus() == CollectionTourStatus.IN_PROGRESS) {
+            if (tour.getActualStartTime() != null && tour.getActualStartTime().isBefore(start)) {
+                start = tour.getActualStartTime();
+            }
+            if (!now.isBefore(end)) {
+                Instant dayEnd = end.atZone(TOUR_ZONE).toLocalDate().atTime(LATEST_END_TIME).atZone(TOUR_ZONE).toInstant();
+                Instant justAfterNow = now.plus(1, ChronoUnit.MINUTES); // windows are [start, end): `now` must be inside
+                end = dayEnd.isAfter(justAfterNow) ? dayEnd : justAfterNow;
+            }
+        }
         return new Instant[]{start, end};
     }
 
