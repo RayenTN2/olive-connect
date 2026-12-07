@@ -15,3 +15,5 @@ frontend/.vite/
 .env
 .DS_Store
 *.log
+# Docker secrets
+.env

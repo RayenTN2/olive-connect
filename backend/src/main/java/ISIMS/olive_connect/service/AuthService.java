@@ -23,6 +23,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.security.SecureRandom;
@@ -40,6 +41,10 @@ public class AuthService {
     private final AuthenticationManager authenticationManager;
     private final JwtUtils jwtUtils;
     private final RefreshTokenService refreshTokenService;
+
+    // true behind HTTPS (production): the browser then sends the refresh cookie only over HTTPS
+    @Value("${olive.app.cookie-secure:false}")
+    private boolean cookieSecure;
 
     public AuthService(UserRepository userRepository,
                        PasswordEncoder passwordEncoder,
@@ -173,7 +178,7 @@ public class AuthService {
         // 7. Attach Refresh Token inside an HttpOnly cookie
         Cookie cookie = new Cookie("refreshToken", refreshToken.getToken());
         cookie.setHttpOnly(true);
-        cookie.setSecure(false); // Set to true if using HTTPS in production
+        cookie.setSecure(cookieSecure);
         cookie.setPath("/");
         cookie.setMaxAge(7 * 24 * 60 * 60); // 7 days expiration
         response.addCookie(cookie);
@@ -273,7 +278,7 @@ public class AuthService {
         // 2. Clear the HttpOnly cookie in the client's browser
         Cookie cookie = new Cookie("refreshToken", null);
         cookie.setHttpOnly(true);
-        cookie.setSecure(false); // Match your login cookie setting (true in production HTTPS)
+        cookie.setSecure(cookieSecure);
         cookie.setPath("/");
         cookie.setMaxAge(0); // Instructs browser to delete the cookie immediately
         response.addCookie(cookie);
