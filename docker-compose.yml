@@ -14,11 +14,12 @@ x-logging: &logging
 
 services:
   mongo:
-    image: mongo:7.0
+    # 7.0 needs the AVX CPU instruction; on a VM without it set MONGO_VERSION=4.4 in .env
+    image: mongo:${MONGO_VERSION:-7.0}
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:?set MONGO_ROOT_USERNAME in .env}
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?set MONGO_ROOT_PASSWORD in .env}
-      # Read by deploy/mongo/init/01-create-app-user.js on the first start only
+      # Read by deploy/mongo/init/01-create-app-user.sh on the first start only
       MONGO_APP_DATABASE: ${MONGO_DATABASE:-oliveconnect}
       MONGO_APP_USERNAME: ${MONGO_APP_USERNAME:?set MONGO_APP_USERNAME in .env}
       MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:?set MONGO_APP_PASSWORD in .env}
@@ -28,7 +29,8 @@ services:
     networks:
       - data
     healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      # mongosh on 5.0+, the legacy mongo shell on 4.4
+      test: ["CMD-SHELL", "$$(command -v mongosh || command -v mongo) --quiet --eval 'quit(db.adminCommand(\"ping\").ok ? 0 : 1)'"]
       interval: 10s
       timeout: 5s
       retries: 6
