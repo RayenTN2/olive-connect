@@ -16,13 +16,14 @@ Browser (your PC) --http://<VM IP>--> nginx :80 --(Docker network "web")--> back
 | `.env.example` | Every setting and secret; copied to `.env` (never committed) |
 | `frontend/Dockerfile`, `frontend/nginx.conf` | React build served by Nginx, reverse proxy for `/api` |
 | `backend/Dockerfile`, `backend/docker/application.properties` | Spring Boot image; reads everything from the environment |
-| `deploy/mongo/init/01-create-app-user.js` | Creates the backend's MongoDB account (readWrite on its database only) on the first start |
+| `deploy/mongo/init/01-create-app-user.sh` | Creates the backend's MongoDB account (readWrite on its database only) on the first start |
 
 ## 1. Prepare the VM
 
 ```bash
 # MongoDB 5+ needs the AVX CPU instruction. No output = the VM doesn't expose it
-# (common on Windows when Hyper-V/WSL2 is on): turn Hyper-V off, or MongoDB won't start.
+# (common on Windows when Hyper-V/WSL2 is on): set MONGO_VERSION=4.4 in .env
+# (otherwise mongo stops with "Illegal instruction"), or turn Hyper-V off on the host.
 grep -o -m1 avx /proc/cpuinfo
 
 # Docker Engine + Compose plugin (official repository)
@@ -76,6 +77,7 @@ docker compose restart backend
 docker compose logs -f nginx            # access log: rt= response time, cache=HIT/MISS
 docker compose logs -f backend
 git pull && docker compose up -d --build --wait   # deploy a new version
+# (MongoDB 4.4: "mongo" instead of "mongosh")
 docker compose exec mongo sh -c 'mongosh -u "$MONGO_INITDB_ROOT_USERNAME" -p "$MONGO_INITDB_ROOT_PASSWORD"'
 
 # Backup of the database volume
