@@ -1,6 +1,5 @@
 # --- Backend (Spring Boot / Maven) ---
 backend/target/
-backend/.mvn/
 backend/.idea/
 backend/*.iml
 backend/.settings/
@@ -17,3 +16,8 @@ frontend/.vite/
 *.log
 # Docker secrets
 .env
+
+# Deployment: TLS certificates and database dumps
+deploy/certs/
+dump/
+*.archive.gz
