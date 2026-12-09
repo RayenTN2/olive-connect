@@ -68,9 +68,9 @@ export default function LandingPage() {
 
   return (
     <div className="landing" ref={page}>
-      <a className="skip" href="#saison">Aller au contenu</a>
+      <a className="skip" href="#saison">Allez au contenu</a>
       <header className={solid ? 'landing-nav solid' : 'landing-nav'}>
-        <Link to="/" aria-label="OliveConnect, accueil"><Brand /></Link>
+        <Link to="/" aria-label="oliveconnect, accueil"><Brand /></Link>
         <nav aria-label="Accueil">
           <a href="#saison">La saison</a>
           <a href="#carte">La carte des vergers</a>
