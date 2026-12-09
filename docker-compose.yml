@@ -22,6 +22,7 @@ services:
       MAIL_USERNAME: ${MAIL_USERNAME:-}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
       JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=75
     volumes:
       - imports:/app/imports # sensor inbox (imports/inbox/maturity) and files already read
