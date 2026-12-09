@@ -16,7 +16,7 @@ public class Equipment {
 
     private String name;
 
-    @Indexed(unique = true)
+    @Indexed(name = "reference_1", unique = true)
     private String reference;
 
     // Code of a built-in EquipmentType (e.g. "BIN") or of a CustomEquipmentType

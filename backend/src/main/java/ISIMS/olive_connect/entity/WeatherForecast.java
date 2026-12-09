@@ -1,12 +1,17 @@
 package ISIMS.olive_connect.entity;
 
 import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
+import org.springframework.data.mongodb.core.index.CompoundIndexes;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.Instant;
 
 // One orchard's forecast for one day (Tunis day). A newer import replaces it. Information only: no rule reads it.
 @Document(collection = "weather_forecasts")
+@CompoundIndexes({
+        @CompoundIndex(name = "orchardId_1_day_1", def = "{'orchardId': 1, 'day': 1}", unique = true)
+})
 public class WeatherForecast {
 
     @Id

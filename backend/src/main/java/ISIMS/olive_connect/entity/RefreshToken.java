@@ -18,6 +18,7 @@ public class RefreshToken {
     @Indexed(unique = true)
     private String token;
 
+    @Indexed(expireAfter = "0s")
     private Instant expiryDate;
     private boolean revoked = false;
 

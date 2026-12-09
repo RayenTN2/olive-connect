@@ -1,6 +1,8 @@
 package ISIMS.olive_connect.entity;
 
 import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
+import org.springframework.data.mongodb.core.index.CompoundIndexes;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
@@ -9,6 +11,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Document(collection = "collection_tours")
+@CompoundIndexes({
+        @CompoundIndex(name = "status_plannedStart_idx", def = "{'status': 1, 'plannedStartTime': 1}"),
+        @CompoundIndex(name = "dropOffs_mill_status_idx", def = "{'dropOffs.oilMillId': 1, 'status': 1}"),
+        @CompoundIndex(name = "teamLeader_status_plannedStart_idx", def = "{'teamLeaderId': 1, 'status': 1, 'plannedStartTime': 1}")
+})
 public class CollectionTour {
 
     @Id
@@ -16,7 +23,6 @@ public class CollectionTour {
 
     private String title;
     private String notes;
-    @Indexed
     private String teamLeaderId;
 
     private CollectionTourStatus status = CollectionTourStatus.PLANNED;
@@ -26,7 +32,9 @@ public class CollectionTour {
     private List<TourStop> stops = new ArrayList<>();
     private List<OilMillDropOff> dropOffs = new ArrayList<>();
 
+    @Indexed
     private List<String> assignedWorkerIds = new ArrayList<>();
+    @Indexed
     private List<String> assignedEquipmentIds = new ArrayList<>();
 
     private double totalQuantityKg;

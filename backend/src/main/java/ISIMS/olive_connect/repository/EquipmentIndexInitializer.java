@@ -15,9 +15,10 @@ import org.springframework.data.mongodb.core.index.Index;
 import org.springframework.stereotype.Component;
 
 /**
- * US-24: Creates the unique indexes that @Indexed(unique = true) would only create with
- * spring.data.mongodb.auto-index-creation=true (not set). The service "already in use" checks give
- * friendly messages; these indexes stop duplicates when two requests arrive at once (e.g. a double click).
+ * US-24: Ensures the core unique indexes exist on startup (kept alongside
+ * spring.data.mongodb.auto-index-creation=true, using matching index names so both are idempotent).
+ * The service "already in use" checks give friendly messages; these indexes stop duplicates when
+ * two requests arrive at once (e.g. a double click).
  */
 @Component
 public class EquipmentIndexInitializer {

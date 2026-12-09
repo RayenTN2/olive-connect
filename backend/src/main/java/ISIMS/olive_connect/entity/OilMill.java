@@ -12,7 +12,7 @@ public class OilMill {
     @Id
     private String id;
 
-    @Indexed(unique = true)
+    @Indexed(name = "name_1", unique = true)
     private String name;
 
     private String address;

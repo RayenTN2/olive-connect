@@ -12,7 +12,8 @@ import java.time.LocalDate;
 @CompoundIndexes({
         @CompoundIndex(name = "orchard_created_idx", def = "{'orchardId': 1, 'createdAt': -1}"),
         @CompoundIndex(name = "farmer_created_idx", def = "{'farmerId': 1, 'createdAt': -1}"),
-        @CompoundIndex(name = "status_type_created_idx", def = "{'status': 1, 'requestType': 1, 'createdAt': -1}")
+        @CompoundIndex(name = "status_type_created_idx", def = "{'status': 1, 'requestType': 1, 'createdAt': -1}"),
+        @CompoundIndex(name = "requestType_created_idx", def = "{'requestType': 1, 'createdAt': -1}")
 })
 public class HarvestRequest {
 

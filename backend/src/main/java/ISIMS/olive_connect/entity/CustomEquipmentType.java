@@ -14,7 +14,7 @@ public class CustomEquipmentType {
     @Id
     private String id;
 
-    @Indexed(unique = true)
+    @Indexed(name = "code_1", unique = true)
     private String code;
 
     private String label;

@@ -1,6 +1,8 @@
 package ISIMS.olive_connect.entity;
 
 import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
+import org.springframework.data.mongodb.core.index.CompoundIndexes;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.Instant;
@@ -8,6 +10,9 @@ import java.time.Instant;
 // What a mill can still take from the cooperative on one day (story #48), set by its mill manager.
 // Never above the mill's maximum (OilMill.dailyCapacityKg); without one, tours use that maximum.
 @Document(collection = "mill_capacities")
+@CompoundIndexes({
+        @CompoundIndex(name = "oilMillId_1_day_1", def = "{'oilMillId': 1, 'day': 1}", unique = true)
+})
 public class MillCapacity {
 
     @Id

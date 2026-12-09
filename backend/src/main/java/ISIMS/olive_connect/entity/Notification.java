@@ -17,7 +17,6 @@ public class Notification {
     @Id
     private String id;
 
-    @Indexed
     private String recipientUserId;
 
     private NotificationType type;

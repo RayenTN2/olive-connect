@@ -1,6 +1,8 @@
 package ISIMS.olive_connect.entity;
 
 import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
+import org.springframework.data.mongodb.core.index.CompoundIndexes;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
@@ -9,12 +11,14 @@ import java.time.Instant;
 // US-25: A period [startTime, endTime) during which equipment is under maintenance or unavailable.
 // Same model as WorkerUnavailability (US-23): own collection, equipment referenced by id.
 @Document(collection = "equipment_unavailabilities")
+@CompoundIndexes({
+        @CompoundIndex(name = "equipment_startTime_idx", def = "{'equipmentId': 1, 'startTime': 1}")
+})
 public class EquipmentUnavailability {
 
     @Id
     private String id;
 
-    @Indexed
     private String equipmentId;
 
     @Indexed

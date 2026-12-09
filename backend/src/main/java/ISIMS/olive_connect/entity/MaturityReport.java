@@ -10,7 +10,8 @@ import java.time.Instant;
 @Document(collection = "maturity_reports")
 @CompoundIndexes({
         @CompoundIndex(name = "orchard_reported_idx", def = "{'orchardId': 1, 'reportedAt': -1}"),
-        @CompoundIndex(name = "farmer_reported_idx", def = "{'farmerId': 1, 'reportedAt': -1}")
+        @CompoundIndex(name = "farmer_reported_idx", def = "{'farmerId': 1, 'reportedAt': -1}"),
+        @CompoundIndex(name = "sensor_orchard_reported_idx", def = "{'sensorId': 1, 'orchardId': 1, 'reportedAt': -1}")
 })
 public class MaturityReport {
 
