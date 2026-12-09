@@ -1,9 +1,9 @@
-# Olive Connect: Nginx (reverse proxy + React app) -> Spring Boot backend -> MongoDB.
+# Olive Connect: Nginx (reverse proxy + React app) -> Spring Boot backend -> MongoDB Atlas.
 #   cp .env.example .env   (then fill it in)
 #   docker compose up -d --build
-# Containers talk to each other by service name (backend:8080, mongo:27017) on Docker's
-# internal networks. Only Nginx publishes a port on the host (the VM's IP); MongoDB and the
-# backend are never reachable from outside.
+# Nginx reaches the backend by its service name (backend:8080) on Docker's network, never by
+# localhost or the VM's IP. Only Nginx publishes a port on the host (the VM's IP); the backend is
+# never reachable from outside. The database is MongoDB Atlas (managed, TLS), reached over the internet.
 name: olive-connect
 
 x-logging: &logging
@@ -13,50 +13,21 @@ x-logging: &logging
     max-file: "3"
 
 services:
-  mongo:
-    # 7.0 needs the AVX CPU instruction; on a VM without it set MONGO_VERSION=4.4 in .env
-    image: mongo:${MONGO_VERSION:-7.0}
-    environment:
-      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:?set MONGO_ROOT_USERNAME in .env}
-      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?set MONGO_ROOT_PASSWORD in .env}
-      # Read by deploy/mongo/init/01-create-app-user.sh on the first start only
-      MONGO_APP_DATABASE: ${MONGO_DATABASE:-oliveconnect}
-      MONGO_APP_USERNAME: ${MONGO_APP_USERNAME:?set MONGO_APP_USERNAME in .env}
-      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:?set MONGO_APP_PASSWORD in .env}
-    volumes:
-      - mongo-data:/data/db
-      - ./deploy/mongo/init:/docker-entrypoint-initdb.d:ro
-    networks:
-      - data
-    healthcheck:
-      # mongosh on 5.0+, the legacy mongo shell on 4.4
-      test: ["CMD-SHELL", "$$(command -v mongosh || command -v mongo) --quiet --eval 'quit(db.adminCommand(\"ping\").ok ? 0 : 1)'"]
-      interval: 10s
-      timeout: 5s
-      retries: 6
-      start_period: 30s
-    restart: unless-stopped
-    logging: *logging
-
   backend:
     build: ./backend
     environment:
-      # The app user (readWrite on its database only), not the root account
-      MONGODB_URI: mongodb://${MONGO_APP_USERNAME}:${MONGO_APP_PASSWORD}@mongo:27017/${MONGO_DATABASE:-oliveconnect}?authSource=${MONGO_DATABASE:-oliveconnect}
+      MONGODB_URI: ${MONGODB_URI:?set MONGODB_URI in .env}
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?set JWT_REFRESH_SECRET in .env}
       MAIL_USERNAME: ${MAIL_USERNAME:-}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
       JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=75
     volumes:
       - imports:/app/imports # sensor inbox (imports/inbox/maturity) and files already read
     networks:
-      - data # reaches mongo
-      - web # reached by nginx; also its way out to Open-Meteo, OSRM and Gmail
-    depends_on:
-      mongo:
-        condition: service_healthy
+      - web # reached by nginx; also its way out to Atlas, Open-Meteo, OSRM and Gmail
     healthcheck:
       # A public endpoint that reads the database: healthy = started and connected
       test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8080/api/orchards/map/public"]
@@ -70,18 +41,18 @@ services:
   nginx:
     build: ./frontend # the built React app + frontend/nginx.conf
     ports:
-      - "${HTTP_PORT:-80}:80"
-      # HTTPS (later): publish 443 and mount the certificates, see frontend/nginx.conf
-      # - "${HTTPS_PORT:-443}:443"
-    # volumes:
-    #   - ./deploy/certs:/etc/nginx/certs:ro
+      - "80:80" # only redirects to HTTPS
+      - "443:443"
+    volumes:
+      # fullchain.pem + privkey.pem, created by deploy/make-self-signed-cert.sh (never committed)
+      - ./deploy/certs:/etc/nginx/certs:ro
     networks:
       - web
     depends_on:
       backend:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/"]
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/nginx-health"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -90,9 +61,6 @@ services:
 
 networks:
   web: {}
-  data:
-    internal: true # no route outside Docker: MongoDB can't reach or be reached from the internet
 
 volumes:
-  mongo-data:
   imports:
